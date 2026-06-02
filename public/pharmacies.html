@@ -16,6 +16,14 @@
     .leaflet-container { font-family: 'Poppins', sans-serif; }
     .collab-popup .popup-nom { font-weight: 600; font-size: 0.9rem; }
     .collab-popup .popup-detail { font-size: 0.8rem; color: var(--text-muted); }
+    .map-search-control {
+      background: white; border-radius: 8px; box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+      padding: 4px 10px; font-size: 0.85rem; border: none; width: 240px;
+      font-family: 'Poppins', sans-serif; outline: none;
+    }
+    .map-search-control:focus { border-color: var(--primary); }
+    .leaflet-control-layers { font-family: 'Poppins', sans-serif; font-size: 0.8rem; }
+    .leaflet-tile-pane img.leaflet-tile-loaded { image-rendering: auto; }
     @media (max-width: 900px) {
       .page-body-split { flex-direction: column; }
       .page-body-split .col-right { flex: unset; width: 100%; position: static; }
@@ -158,6 +166,67 @@
 let allData = [], tournees = [];
 let modalMap = null, modalMarker = null;
 let sideMap = null, sideMarkers = [];
+let sideLayers = {};
+
+// ── Génère les fonds de carte (instances fraîches par carte) ─
+function createBasemaps() {
+  return {
+    OSM:        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',              { maxZoom: 19, attribution: '&copy; OpenStreetMap' }),
+    Light:      L.tileLayer('https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',  { maxZoom: 19, attribution: '&copy; CARTO' }),
+    Satellite:  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 19, attribution: '&copy; Esri' }),
+    Terrain:    L.tileLayer('https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png',                  { maxZoom: 17, attribution: '&copy; OpenTopoMap' }),
+  };
+}
+
+// ── Helper : barre de recherche géocodage Nominatim ─────────
+L.Control.Geocoder = L.Control.extend({
+  options: { position: 'topright' },
+  onAdd(map) {
+    const container = L.DomUtil.create('div', 'leaflet-bar');
+    container.style.padding = '2px';
+    container.innerHTML = '<input type="text" class="map-search-control" placeholder="🔍 Chercher un lieu…">';
+    const input = container.querySelector('input');
+    let timeout;
+    input.addEventListener('input', () => {
+      clearTimeout(timeout);
+      timeout = setTimeout(() => geocode(input.value, map), 400);
+    });
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') { clearTimeout(timeout); geocode(input.value, map); } });
+    L.DomEvent.disableClickPropagation(container);
+    return container;
+  }
+});
+L.control.geocoder = opts => new L.Control.Geocoder(opts);
+
+async function geocode(query, map) {
+  if (!query || query.length < 3) return;
+  try {
+    const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=1&countrycodes=tn`);
+    const data = await res.json();
+    if (data && data[0]) {
+      const lat = parseFloat(data[0].lat);
+      const lng = parseFloat(data[0].lon);
+      map.setView([lat, lng], 15);
+      // Utiliser un marqueur global de recherche (un seul à la fois)
+      if (window._geocodeMarker) { window._geocodeMarker.setLatLng([lat, lng]); }
+      else { window._geocodeMarker = L.marker([lat, lng]).addTo(map); }
+      if (map === modalMap && modalMarker) modalMarker.setLatLng([lat, lng]);
+    }
+  } catch (err) { /* silencieux */ }
+}
+
+// ── Helper : ajouter fonds de carte + recherche à une carte ──
+function setupMapControls(map, withSearch, defaultBasemap) {
+  const basemaps = createBasemaps();
+  // Ajouter le fond par défaut
+  basemaps[defaultBasemap || 'OSM'].addTo(map);
+  // Contrôle de couches pour changer de fond
+  L.control.layers(basemaps, null, { position: 'bottomleft' }).addTo(map);
+  // Barre de recherche
+  if (withSearch) L.control.geocoder().addTo(map);
+  // Masquer les tuiles qui échouent (évite les icônes d'erreur)
+  map.on('tileerror', e => { if (e.tile) e.tile.style.display = 'none'; });
+}
 
 // ── Init ────────────────────────────────────────────────────
 async function loadPage() {
@@ -166,6 +235,8 @@ async function loadPage() {
   const t = await API.get('/api/tournees');
   tournees = (t || []).map(tn => ({ ...tn, region_nom: tn.region_nom || tn.region }));
   populateTourneeSelects();
+  // Initialiser la carte latérale même vide
+  initSideMap();
   await loadPharmacies();
 }
 
@@ -180,7 +251,7 @@ async function loadPharmacies() {
   try {
     allData = await API.get('/api/pharmacies') || [];
     renderTable(allData);
-    renderSideMap(allData);
+    updateSideMap(allData);
   } catch (err) { Toast.error('Erreur: ' + err.message); }
 }
 
@@ -254,20 +325,18 @@ function getMarkerRadius(p) {
   return p.type === 'fournisseur' ? 6 : 8;
 }
 
-function renderSideMap(data) {
-  if (!data.length) return;
+function initSideMap() {
+  if (sideMap) return;
+  sideMap = L.map('sideMap', { zoomControl: true }).setView([34.0, 9.5], 6);
+  sideMap.on('tileerror', e => { if (e.tile) e.tile.style.display = 'none'; });
+  setupMapControls(sideMap, true, 'OSM');
+}
 
+function updateSideMap(data) {
+  if (!sideMap) return;
   // Nettoyer les marqueurs précédents
-  sideMarkers.forEach(m => sideMap?.removeLayer(m));
+  sideMarkers.forEach(m => sideMap.removeLayer(m));
   sideMarkers = [];
-
-  if (!sideMap) {
-    // Centrer sur la Tunisie
-    sideMap = L.map('sideMap', { zoomControl: true }).setView([34.0, 9.5], 6);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 19, attribution: '&copy; OpenStreetMap'
-    }).addTo(sideMap);
-  }
 
   const bounds = [];
   data.forEach(p => {
@@ -308,8 +377,6 @@ function renderSideMap(data) {
 
 // ── Modal Map ───────────────────────────────────────────────
 function initModalMap(lat, lng) {
-  const container = document.getElementById('modalMap');
-
   if (modalMap) {
     modalMap.remove();
     modalMap = null;
@@ -320,9 +387,9 @@ function initModalMap(lat, lng) {
   const defaultLng = lng || 10.1815;
 
   modalMap = L.map('modalMap', { zoomControl: true }).setView([defaultLat, defaultLng], 13);
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    maxZoom: 19, attribution: '&copy; OpenStreetMap'
-  }).addTo(modalMap);
+  modalMap.on('tileerror', e => { if (e.tile) e.tile.style.display = 'none'; });
+  BASEMAPS.OSM.addTo(modalMap);
+  setupMapControls(modalMap, true, 'OSM');
 
   modalMarker = L.marker([defaultLat, defaultLng], { draggable: true }).addTo(modalMap);
 
@@ -337,7 +404,6 @@ function initModalMap(lat, lng) {
     modalMap.setView(e.latlng, modalMap.getZoom());
   });
 
-  // Forcer le recalcule du render après ouverture du modal
   setTimeout(() => modalMap.invalidateSize(), 300);
 }
 
@@ -355,7 +421,6 @@ function openCreateModal() {
   document.getElementById('fTournee').value = '';
   document.getElementById('fVisitee').checked = false;
   Modal.open('pharmacieModal');
-  // Initialiser la carte après ouverture du modal
   setTimeout(() => initModalMap(36.8065, 10.1815), 100);
 }
 
