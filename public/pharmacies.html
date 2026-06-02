@@ -42,6 +42,12 @@
     .agent-row .form-control { flex:1; min-width:0; background:white; font-size:0.82rem; padding:7px 10px; border:1px solid var(--border); border-radius:6px; outline:none; transition:var(--transition); }
     .agent-row .form-control:focus { border-color:var(--primary); box-shadow:0 0 0 3px rgba(227,122,90,0.12); }
     .agent-row .form-control:first-child { flex:1.5; }
+    .agent-row.type-pharmacie { border-left: 3px solid #27AE60; }
+    .agent-row.type-pharmacie .form-control:first-child { color: #1B8A3D; font-weight:600; }
+    .agent-row.type-para { border-left: 3px solid #E74C3C; }
+    .agent-row.type-para .form-control:first-child { color: #B91C1C; font-weight:600; }
+    .agent-row.type-fournisseur { border-left: 3px solid #888; }
+    .agent-row.type-fournisseur .form-control:first-child { color: #666; font-weight:600; }
     .agent-row .btn-sm-icon { flex-shrink:0; }
     .btn-add-agent {
       display:inline-flex; align-items:center; gap:6px;
@@ -164,7 +170,7 @@
       <div class="form-row">
         <div class="form-group">
           <label class="form-label">Type *</label>
-          <select id="fType" class="form-control">
+          <select id="fType" class="form-control" onchange="renderAgentRows()">
             <option value="pharmacie">Pharmacie</option>
             <option value="para">Para</option>
             <option value="fournisseur">Fournisseur</option>
@@ -567,10 +573,16 @@ function editItem(id) {
 // ── Agents inline ──────────────────────────────────────────
 let agentsState = [];
 
+function getAgentTypeClass() {
+  const t = document.getElementById('fType')?.value || 'pharmacie';
+  return 'type-' + t;
+}
+
 function renderAgentRows() {
   const container = document.getElementById('agentsInlineContainer');
+  const typeClass = getAgentTypeClass();
   container.innerHTML = agentsState.map((a, i) => `
-    <div class="agent-row">
+    <div class="agent-row ${typeClass}">
       <input type="text" class="form-control" placeholder="Nom complet *" value="${a.nom}" oninput="agentsState[${i}].nom=this.value">
       <input type="tel" class="form-control" placeholder="📞 Téléphone" value="${a.telephone||''}" oninput="agentsState[${i}].telephone=this.value">
       <input type="email" class="form-control" placeholder="✉️ Email" value="${a.email||''}" oninput="agentsState[${i}].email=this.value">
