@@ -3,6 +3,7 @@ const express = require('express');
 const cors    = require('cors');
 const path    = require('path');
 const https   = require('https');
+const { Pool } = require('pg');
 
 const app  = express();
 const PORT = process.env.PORT || 3000;
@@ -469,7 +470,37 @@ app.get('/api/stock/:tournee_id', requireAuth, async (req, res) => {
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
+// ── MIGRATION ─────────────────────────────────────────────────
+async function runMigration() {
+  if (!process.env.DATABASE_URL) return;
+  const sql = `ALTER TABLE questions DROP CONSTRAINT IF EXISTS questions_difficulte_check;
+ALTER TABLE questions ADD CONSTRAINT questions_difficulte_check CHECK (difficulte IN ('100%', '75%', '50%', '25%', '1%'));`;
+  try {
+    const pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: false }, max: 1 });
+    const client = await pool.connect();
+    await client.query(sql);
+    client.release(); await pool.end();
+    console.log('✓ Migration CHECK constraint appliquée (100% ajouté)');
+  } catch (e) { /* no db url, skip */ }
+}
+
+app.post('/api/migrate', requireAuth, async (req, res) => {
+  const sql = `ALTER TABLE questions DROP CONSTRAINT IF EXISTS questions_difficulte_check;
+ALTER TABLE questions ADD CONSTRAINT questions_difficulte_check CHECK (difficulte IN ('100%', '75%', '50%', '25%', '1%'));`;
+  try {
+    if (!process.env.DATABASE_URL) return res.status(400).json({ error: 'DATABASE_URL not set in .env' });
+    const pool = new Pool({ connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: false }, max: 1 });
+    const client = await pool.connect();
+    await client.query(sql);
+    client.release(); await pool.end();
+    res.json({ success: true });
+  } catch (err) { res.status(500).json({ error: err.message }); }
+});
+
 // ── ROOT ─────────────────────────────────────────────────────
 app.get('/', (req, res) => res.redirect('/login.html'));
 
-app.listen(PORT, () => console.log(`\n🌊 Avène Platform → http://localhost:${PORT}\n`));
+app.listen(PORT, () => {
+  console.log(`\n🌊 Avène Platform → http://localhost:${PORT}\n`);
+  runMigration();
+});

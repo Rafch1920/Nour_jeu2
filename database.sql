@@ -164,3 +164,7 @@ DO $$ BEGIN
   CREATE POLICY "Service role full access" ON bilans FOR ALL USING (true);
   EXCEPTION WHEN duplicate_object THEN NULL;
 END $$;
+
+-- Migration pour ajouter 100% à la contrainte CHECK (exécuter si nécessaire)
+-- ALTER TABLE questions DROP CONSTRAINT IF EXISTS questions_difficulte_check;
+-- ALTER TABLE questions ADD CONSTRAINT questions_difficulte_check CHECK (difficulte IN ('100%', '75%', '50%', '25%', '1%'));
