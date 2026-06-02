@@ -161,26 +161,40 @@ async function loadDashboard() {
     // Stock overview
     const activeTournees = (tournees || []).slice(0, 3);
     document.getElementById('stockOverview').innerHTML = activeTournees.length ? activeTournees.map(t => {
-      const stock = t.stock_actuel || {};
-      const initial = t.stock_initial || {};
+      const cadeaux = t.cadeaux || [];
+      const icons = ['🎁', '🎀', '🏆', '💎'];
       return `
         <div style="margin-bottom:20px;">
           <div class="flex justify-between items-center mb-4">
-            <strong>${t.region}</strong>
+            <strong>${t.region_nom || t.region}</strong>
             <span class="text-sm text-muted">${formatDate(t.date_debut)} → ${formatDate(t.date_fin)}</span>
           </div>
-          ${[['type1','Type 1'],['type2','Type 2'],['type3','Type 3'],['superlot','Super Lot']].map(([key, label]) => {
-            const cur = stock[key] || 0;
-            const ini = initial[key] || 1;
-            const pct = Math.round((cur/ini)*100);
+          ${cadeaux.length > 0 ? cadeaux.map((cat, ci) => {
+            const items = cat.items || [];
+            const totalCur = items.reduce((s, i) => s + (i.qt_actuel || 0), 0);
+            const totalInit = items.reduce((s, i) => s + (i.qt_initial || 0), 0);
+            const pct = totalInit > 0 ? Math.round((totalCur/totalInit)*100) : 0;
             const cls = pct < 20 ? 'low' : pct < 50 ? 'medium' : '';
             return `
               <div style="margin-bottom:10px;">
-                <div class="flex justify-between"><span class="text-sm">${label}</span><span class="text-sm font-bold">${cur} / ${ini}</span></div>
+                <div class="flex justify-between"><span class="text-sm">${icons[ci] || '🎁'} ${cat.nom}</span><span class="text-sm font-bold">${totalCur} / ${totalInit}</span></div>
                 <div class="stock-bar"><div class="stock-bar-fill ${cls}" style="width:${pct}%"></div></div>
               </div>
             `;
-          }).join('')}
+          }).join('') : (
+            [['type1','Type 1'],['type2','Type 2'],['type3','Type 3'],['superlot','Super Lot']].map(([key, label]) => {
+              const cur = (t.stock_actuel || {})[key] || 0;
+              const ini = (t.stock_initial || {})[key] || 1;
+              const pct = Math.round((cur/ini)*100);
+              const cls = pct < 20 ? 'low' : pct < 50 ? 'medium' : '';
+              return `
+                <div style="margin-bottom:10px;">
+                  <div class="flex justify-between"><span class="text-sm">${label}</span><span class="text-sm font-bold">${cur} / ${ini}</span></div>
+                  <div class="stock-bar"><div class="stock-bar-fill ${cls}" style="width:${pct}%"></div></div>
+                </div>
+              `;
+            }).join('')
+          )}
         </div>
         <hr class="divider">
       `;

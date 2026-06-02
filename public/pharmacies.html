@@ -141,13 +141,17 @@ let allData = [], tournees = [];
 async function loadPage() {
   await Auth.init();
   renderLayout();
-  tournees = await API.get('/api/tournees') || [];
+  const t = await API.get('/api/tournees');
+  tournees = (t || []).map(tn => ({
+    ...tn,
+    region_nom: tn.region_nom || tn.region
+  }));
   populateTourneeSelects();
   await loadPharmacies();
 }
 
 function populateTourneeSelects() {
-  const opts = tournees.map(t => `<option value="${t.id}">${t.region}</option>`).join('');
+  const opts = tournees.map(t => `<option value="${t.id}">${t.region_nom || t.region}</option>`).join('');
   document.getElementById('tourneeFilter').innerHTML = '<option value="">Toutes les tournées</option>' + opts;
   document.getElementById('fTournee').innerHTML = '<option value="">Sélectionner une tournée</option>' + opts;
 }
@@ -177,7 +181,7 @@ function renderTable(data) {
               <tr>
                 <td><strong>${p.nom}</strong></td>
                 <td><span class="badge badge-info">${typeIcon[p.type] || ''} ${p.type || '—'}</span></td>
-                <td>${tournee ? tournee.region : '<span class="text-muted">—</span>'}</td>
+                <td>${tournee ? (tournee.region_nom || tournee.region) : '<span class="text-muted">—</span>'}</td>
                 <td>${p.telephone || '<span class="text-muted">—</span>'}</td>
                 <td>
                   <span class="badge ${p.est_visitee ? 'badge-success' : 'badge-muted'}">
@@ -255,6 +259,10 @@ async function savePharmacies() {
     if (id) { await API.put(`/api/pharmacies/${id}`, body); Toast.success('Pharmacie mise à jour'); }
     else { await API.post('/api/pharmacies', body); Toast.success('Pharmacie créée'); }
     Modal.close('pharmacieModal');
+    // Recharger les tournées pour avoir les noms à jour
+    const t = await API.get('/api/tournees');
+    tournees = (t || []).map(tn => ({ ...tn, region_nom: tn.region_nom || tn.region }));
+    populateTourneeSelects();
     await loadPharmacies();
   } catch (err) { Toast.error(err.message); }
   finally { btn.disabled = false; btn.textContent = '💾 Enregistrer'; }

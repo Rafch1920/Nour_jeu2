@@ -12,18 +12,40 @@ CREATE TABLE IF NOT EXISTS user_profiles (
     created_at TIMESTAMP DEFAULT NOW()
 );
 
--- 2. Tournées
+-- 2. Régions (hiérarchie)
+CREATE TABLE IF NOT EXISTS regions (
+    id SERIAL PRIMARY KEY,
+    nom VARCHAR(255) NOT NULL UNIQUE,
+    created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- 3. Tournées (modifiée)
 CREATE TABLE IF NOT EXISTS tournees (
     id SERIAL PRIMARY KEY,
-    region VARCHAR(100) NOT NULL,
+    region_id INT REFERENCES regions(id),
+    region VARCHAR(100),
     date_debut DATE NOT NULL,
     date_fin DATE NOT NULL,
     stock_initial JSONB NOT NULL DEFAULT '{"type1": 50, "type2": 30, "type3": 10, "superlot": 2}',
     stock_actuel JSONB NOT NULL DEFAULT '{"type1": 50, "type2": 30, "type3": 10, "superlot": 2}',
+    cadeaux JSONB NOT NULL DEFAULT '[]',
     created_at TIMESTAMP DEFAULT NOW()
 );
 
--- 3. Pharmacies
+-- Migration pour les tables existantes (ajout des nouvelles colonnes)
+ALTER TABLE tournees ADD COLUMN IF NOT EXISTS region_id INT REFERENCES regions(id);
+ALTER TABLE tournees ADD COLUMN IF NOT EXISTS cadeaux JSONB NOT NULL DEFAULT '[]';
+
+-- 4. Sous-régions d'une tournée
+CREATE TABLE IF NOT EXISTS tournee_sous_regions (
+    id SERIAL PRIMARY KEY,
+    tournee_id INT NOT NULL REFERENCES tournees(id) ON DELETE CASCADE,
+    nom VARCHAR(255) NOT NULL,
+    date DATE,
+    created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- 5. Pharmacies
 CREATE TABLE IF NOT EXISTS pharmacies (
     id SERIAL PRIMARY KEY,
     tournee_id INT REFERENCES tournees(id) ON DELETE CASCADE,
@@ -36,7 +58,7 @@ CREATE TABLE IF NOT EXISTS pharmacies (
     created_at TIMESTAMP DEFAULT NOW()
 );
 
--- 4. Agents
+-- 6. Agents
 CREATE TABLE IF NOT EXISTS agents (
     id SERIAL PRIMARY KEY,
     pharmacy_id INT REFERENCES pharmacies(id) ON DELETE CASCADE,
@@ -47,7 +69,7 @@ CREATE TABLE IF NOT EXISTS agents (
     created_at TIMESTAMP DEFAULT NOW()
 );
 
--- 5. Questions
+-- 7. Questions
 CREATE TABLE IF NOT EXISTS questions (
     id SERIAL PRIMARY KEY,
     difficulte VARCHAR(10) CHECK (difficulte IN ('75%', '50%', '25%', '1%')),
@@ -57,7 +79,7 @@ CREATE TABLE IF NOT EXISTS questions (
     created_at TIMESTAMP DEFAULT NOW()
 );
 
--- 6. Bilans
+-- 8. Bilans
 CREATE TABLE IF NOT EXISTS bilans (
     id SERIAL PRIMARY KEY,
     nom_pharmacie VARCHAR(255),
@@ -92,16 +114,44 @@ INSERT INTO questions (difficulte, enonce, blocs_corrects, blocs_pieges) VALUES
 
 -- RLS Policies (disable for dev, enable for prod)
 ALTER TABLE user_profiles ENABLE ROW LEVEL SECURITY;
+ALTER TABLE regions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE tournees ENABLE ROW LEVEL SECURITY;
+ALTER TABLE tournee_sous_regions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE pharmacies ENABLE ROW LEVEL SECURITY;
 ALTER TABLE agents ENABLE ROW LEVEL SECURITY;
 ALTER TABLE questions ENABLE ROW LEVEL SECURITY;
 ALTER TABLE bilans ENABLE ROW LEVEL SECURITY;
 
 -- Allow all for service role (backend uses service key)
-CREATE POLICY "Service role full access" ON user_profiles FOR ALL USING (true);
-CREATE POLICY "Service role full access" ON tournees FOR ALL USING (true);
-CREATE POLICY "Service role full access" ON pharmacies FOR ALL USING (true);
-CREATE POLICY "Service role full access" ON agents FOR ALL USING (true);
-CREATE POLICY "Service role full access" ON questions FOR ALL USING (true);
-CREATE POLICY "Service role full access" ON bilans FOR ALL USING (true);
+DO $$ BEGIN
+  CREATE POLICY "Service role full access" ON user_profiles FOR ALL USING (true);
+  EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+DO $$ BEGIN
+  CREATE POLICY "Service role full access" ON regions FOR ALL USING (true);
+  EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+DO $$ BEGIN
+  CREATE POLICY "Service role full access" ON tournees FOR ALL USING (true);
+  EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+DO $$ BEGIN
+  CREATE POLICY "Service role full access" ON tournee_sous_regions FOR ALL USING (true);
+  EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+DO $$ BEGIN
+  CREATE POLICY "Service role full access" ON pharmacies FOR ALL USING (true);
+  EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+DO $$ BEGIN
+  CREATE POLICY "Service role full access" ON agents FOR ALL USING (true);
+  EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+DO $$ BEGIN
+  CREATE POLICY "Service role full access" ON questions FOR ALL USING (true);
+  EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;
+DO $$ BEGIN
+  CREATE POLICY "Service role full access" ON bilans FOR ALL USING (true);
+  EXCEPTION WHEN duplicate_object THEN NULL;
+END $$;

@@ -144,7 +144,7 @@ async function loadPage() {
   renderLayout();
   // Get region for export filename
   const tournees = await API.get('/api/tournees') || [];
-  if (tournees.length) tourneeRegion = tournees[0].region;
+  if (tournees.length) tourneeRegion = tournees[0].region_nom || tournees[0].region;
   await loadBilans();
 }
 

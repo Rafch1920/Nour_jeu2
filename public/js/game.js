@@ -46,8 +46,9 @@ const GameEngine = {
 
       tournees.forEach(t => {
         const opt = document.createElement('option');
+        const regionName = t.region_nom || t.region;
         opt.value = t.id;
-        opt.textContent = `${t.region}  (${formatDate(t.date_debut)} → ${formatDate(t.date_fin)})`;
+        opt.textContent = `${regionName}  (${formatDate(t.date_debut)} → ${formatDate(t.date_fin)})`;
         opt.dataset.tournee = JSON.stringify(t);
         selT.appendChild(opt);
       });
@@ -213,6 +214,32 @@ const GameEngine = {
   // ── Stock preview ─────────────────────────────────────────
   _renderStockPreview(stock) {
     if (!stock) return;
+    const el = document.getElementById('stockDetails');
+    // Nouveau format cadeaux flexible
+    if (stock.cadeaux && stock.cadeaux.length > 0) {
+      const icons = ['🎁', '🎀', '🏆', '💎'];
+      el.innerHTML = stock.cadeaux.map((cat, ci) => {
+        const items = cat.items || [];
+        const totalInit = items.reduce((s, i) => s + (i.qt_initial || 0), 0);
+        const totalCur  = items.reduce((s, i) => s + (i.qt_actuel || 0), 0);
+        const pct = totalInit > 0 ? Math.round((totalCur / totalInit) * 100) : 0;
+        const cls = totalCur === 0 ? 'low' : totalCur < totalInit * 0.3 ? 'medium' : '';
+        return `
+          <div style="margin-bottom:14px;">
+            <div class="flex justify-between mb-4">
+              <span style="font-weight:500;">${icons[ci] || '🎁'} ${cat.nom || 'Catégorie ' + (ci+1)}</span>
+              <span class="badge ${totalCur === 0 ? 'badge-error' : totalCur < 5 ? 'badge-warning' : 'badge-success'}">${totalCur} / ${totalInit}</span>
+            </div>
+            <div class="stock-bar"><div class="stock-bar-fill ${cls}" style="width:${pct}%"></div></div>
+            ${items.length > 0 ? `
+            <div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:6px;">
+              ${items.map(i => `<span class="badge badge-muted">${i.nom}: ${i.qt_actuel || 0}/${i.qt_initial || 0}</span>`).join('')}
+            </div>` : ''}
+          </div>`;
+      }).join('');
+      return;
+    }
+    // Ancien format (rétrocompatibilité)
     const s   = stock.stock_actuel  || {};
     const ini = stock.stock_initial || {};
     const items = [
@@ -221,7 +248,7 @@ const GameEngine = {
       { key:'type3',    label:'Cadeau Type 3', icon:'🏆' },
       { key:'superlot', label:'Super Lot',      icon:'💎' },
     ];
-    document.getElementById('stockDetails').innerHTML = items.map(item => {
+    el.innerHTML = items.map(item => {
       const cur  = s[item.key]   ?? 0;
       const ini_ = ini[item.key] ?? 0;
       const pct  = ini_ > 0 ? Math.round((cur / ini_) * 100) : 0;
@@ -460,21 +487,72 @@ const GameEngine = {
 
     if (lvl.num === 4) {
       // Super Lot automatique
-      await this._endGame(true, 'Super Lot');
+      const cadeaux = this.state.stock?.cadeaux;
+      let superItem = null;
+      if (cadeaux && cadeaux.length > 3) {
+        const superItems = cadeaux[3]?.items || [];
+        for (const item of superItems) {
+          if ((item.qt_actuel || 0) > 0) { superItem = item.nom; break; }
+        }
+      }
+      if (superItem) {
+        await this._endGame(true, 'Super Lot', superItem);
+      } else {
+        await this._endGame(true, 'Super Lot');
+      }
       return;
     }
     this._showGiftModal(lvl);
   },
 
   _showGiftModal(lvl) {
-    const stock   = this.state.stock?.stock_actuel || {};
-    const giftKey = lvl.gift === 'Super Lot' ? 'superlot' : `type${lvl.gift.replace('Type ','')}`;
-    const giftStock = stock[giftKey] ?? 0;
-    const nextLvl = this.LEVELS[lvl.num]; // lvl.num est 1-based donc c'est l'index suivant
+    const stock   = this.state.stock;
+    const nextLvl = this.LEVELS[lvl.num];
+    const catIndex = lvl.num - 1;
 
     document.getElementById('giftModalTitle').textContent = `${lvl.icon} Niveau ${lvl.num} réussi !`;
     document.getElementById('giftModalDesc').textContent  = 'Choisissez votre récompense ou tentez le niveau suivant.';
 
+    // Nouveau format cadeaux flexible
+    const cadeaux = stock?.cadeaux;
+    if (cadeaux && cadeaux.length > 0) {
+      const icons = ['🎁', '🎀', '🏆', '💎'];
+      const cat = cadeaux[catIndex];
+      const items = (cat?.items || []).filter(i => (i.qt_actuel || 0) > 0 || !cat);
+      let html = '<div class="gift-choices">';
+      if (cat && cat.items?.length > 0) {
+        cat.items.forEach(item => {
+          const dispo = item.qt_actuel || 0;
+          html += `
+            <button class="gift-btn primary-gift" onclick="GameEngine._takeGiftItem('${cat.nom.replace(/'/g, "\\'")}', '${item.nom.replace(/'/g, "\\'")}')">
+              <span class="gift-icon">${icons[catIndex] || '🎁'}</span>
+              <strong>${item.nom}</strong>
+              <span class="gift-label">Fin de session</span>
+              ${dispo === 0
+                ? `<span class="stock-warning">⚠️ Épuisé</span>`
+                : `<span class="gift-label" style="color:var(--success);">${dispo} dispo</span>`}
+            </button>`;
+        });
+      }
+      if (nextLvl) {
+        html += `
+          <button class="gift-btn continue-btn" onclick="GameEngine._goNextLevel()" style="grid-column:1/-1;">
+            <span class="gift-icon">${nextLvl.icon}</span>
+            <strong>Tenter ${nextLvl.label}</strong>
+            <span class="gift-label">${nextLvl.difficulte} de chances</span>
+            <span class="gift-label" style="color:var(--primary);">Risque de tout perdre !</span>
+          </button>`;
+      }
+      html += '</div>';
+      document.getElementById('giftChoices').innerHTML = html;
+      Modal.open('giftModal');
+      return;
+    }
+
+    // Ancien format (rétrocompatibilité)
+    const oldStock = stock?.stock_actuel || {};
+    const giftKey = lvl.gift === 'Super Lot' ? 'superlot' : `type${lvl.gift.replace('Type ','')}`;
+    const giftStock = oldStock[giftKey] ?? 0;
     const giftIcons = { 'Type 1':'🎁', 'Type 2':'🎀', 'Type 3':'🏆', 'Super Lot':'💎' };
 
     document.getElementById('giftChoices').innerHTML = `
@@ -499,7 +577,12 @@ const GameEngine = {
 
   async _takeGift(giftType) {
     Modal.close('giftModal');
-    await this._endGame(true, giftType);
+    await this._endGame(true, giftType, null);
+  },
+
+  async _takeGiftItem(catName, itemName) {
+    Modal.close('giftModal');
+    await this._endGame(true, catName, itemName);
   },
 
   async _goNextLevel() {
@@ -524,7 +607,7 @@ const GameEngine = {
   },
 
   // ── Fin de partie ─────────────────────────────────────────
-  async _endGame(won, giftType) {
+  async _endGame(won, giftType, giftItem) {
     this.state.phase = 'result';
     try {
       await API.post('/api/game/submit', {
@@ -534,6 +617,7 @@ const GameEngine = {
         niveau:        this.state.level,
         reponse_correcte: won,
         cadeau_choisi: giftType,
+        cadeau_item:   giftItem,
         questions_data: this.state.questionsData
       });
     } catch (err) {
@@ -547,24 +631,26 @@ const GameEngine = {
 
     document.getElementById('gameScreen').style.display   = 'none';
     document.getElementById('resultScreen').style.display = 'block';
-    this._renderResult(won, giftType);
+    this._renderResult(won, giftItem || giftType);
   },
 
   _renderResult(won, giftType) {
     let html = '';
-    if (won && giftType === 'Super Lot') {
-      this._triggerConfetti();
-      html = `
-        <span class="result-icon">💎</span>
-        <h2 class="result-title" style="color:var(--primary);">SUPER LOT DÉCROCHÉ !</h2>
-        <p class="result-subtitle">Performance extraordinaire — ${this.state.agent?.nom} est exceptionnel !</p>`;
-    } else if (won && giftType) {
-      const icons = { 'Type 1':'🎁', 'Type 2':'🎀', 'Type 3':'🏆' };
-      html = `
-        <span class="result-icon">${icons[giftType] || '🎁'}</span>
-        <h2 class="result-title" style="color:var(--success);">Cadeau ${giftType} Gagné !</h2>
-        <p class="result-subtitle">${this.state.agent?.nom} a brillamment réussi le défi Avène</p>
-        <div class="thermal-badge" style="margin:16px auto;display:inline-flex;">✅ Bilan enregistré</div>`;
+    if (won && giftType) {
+      const isSuper = giftType === 'Super Lot' || giftType?.toLowerCase().includes('super');
+      if (isSuper) {
+        this._triggerConfetti();
+        html = `
+          <span class="result-icon">💎</span>
+          <h2 class="result-title" style="color:var(--primary);">SUPER LOT DÉCROCHÉ !</h2>
+          <p class="result-subtitle">Performance extraordinaire — ${this.state.agent?.nom} est exceptionnel !</p>`;
+      } else {
+        html = `
+          <span class="result-icon">🎁</span>
+          <h2 class="result-title" style="color:var(--success);">Cadeau Gagné : ${giftType} !</h2>
+          <p class="result-subtitle">${this.state.agent?.nom} a brillamment réussi le défi Avène</p>
+          <div class="thermal-badge" style="margin:16px auto;display:inline-flex;">✅ Bilan enregistré</div>`;
+      }
     } else {
       const correct = this.state.currentQuestion?.blocs_corrects || [];
       html = `
@@ -642,6 +728,7 @@ const GameEngine = {
       agent:null, stock:null, currentQuestion:null,
       usedQuestionIds:[], questionsData:[], answerWords:[], poolWords:[]
     };
+    Modal.close('giftModal');
     document.getElementById('setupScreen').style.display  = 'block';
     document.getElementById('gameScreen').style.display   = 'none';
     document.getElementById('resultScreen').style.display = 'none';

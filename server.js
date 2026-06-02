@@ -158,32 +158,134 @@ app.delete('/api/users/:id', requireAuth, requireAdmin, async (req, res) => {
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
-// ── TOURNÉES ──────────────────────────────────────────────────
-app.get('/api/tournees', requireAuth, async (req, res) => {
-  try { res.json(await db.select('tournees', '?order=date_debut.desc') || []); }
+// ── RÉGIONS ───────────────────────────────────────────────────
+app.get('/api/regions', requireAuth, async (req, res) => {
+  try { res.json(await db.select('regions', '?order=nom') || []); }
   catch (err) { res.status(500).json({ error: err.message }); }
 });
 
-app.post('/api/tournees', requireAuth, async (req, res) => {
-  const { region, date_debut, date_fin, stock_initial } = req.body;
+app.post('/api/regions', requireAuth, async (req, res) => {
+  const { nom } = req.body;
+  if (!nom) return res.status(400).json({ error: 'Le nom est requis' });
   try {
-    const data = await db.insert('tournees', {
-      region, date_debut, date_fin, stock_initial,
-      stock_actuel: { ...stock_initial }
-    });
+    const data = await db.insert('regions', { nom });
     res.json(first(data));
+  } catch (err) { res.status(500).json({ error: err.message }); }
+});
+
+app.put('/api/regions/:id', requireAuth, async (req, res) => {
+  try {
+    const data = await db.update('regions', `id=eq.${req.params.id}`, req.body);
+    res.json(first(data) || req.body);
+  } catch (err) { res.status(500).json({ error: err.message }); }
+});
+
+app.delete('/api/regions/:id', requireAuth, requireAdmin, async (req, res) => {
+  try { await db.delete('regions', `id=eq.${req.params.id}`); res.json({ success: true }); }
+  catch (err) { res.status(500).json({ error: err.message }); }
+});
+
+// ── TOURNÉES (modifiée) ─────────────────────────────────────
+app.get('/api/tournees', requireAuth, async (req, res) => {
+  try {
+    // Joindre les régions pour obtenir le nom
+    const tournees = await db.select('tournees', '?order=date_debut.desc') || [];
+    // Charger toutes les régions pour joindre
+    const regions = await db.select('regions') || [];
+    const regionMap = {};
+    regions.forEach(r => regionMap[r.id] = r.nom);
+    // Charger les sous-régions
+    for (const t of tournees) {
+      t.region_nom = t.region_id ? regionMap[t.region_id] : t.region;
+      t.sous_regions = await db.select('tournee_sous_regions', `?tournee_id=eq.${t.id}&order=nom`) || [];
+    }
+    res.json(tournees);
+  } catch (err) { res.status(500).json({ error: err.message }); }
+});
+
+app.post('/api/tournees', requireAuth, async (req, res) => {
+  const { region_id, region, date_debut, date_fin, cadeaux } = req.body;
+  try {
+    // Si region_id est fourni, l'utiliser; sinon créer une nouvelle région
+    let finalRegionId = region_id;
+    if (region && !region_id) {
+      const created = await db.insert('regions', { nom: region });
+      finalRegionId = first(created)?.id;
+    }
+    const data = await db.insert('tournees', {
+      region_id: finalRegionId,
+      region,
+      date_debut, date_fin,
+      stock_initial: { type1: 0, type2: 0, type3: 0, superlot: 0 },
+      stock_actuel: { type1: 0, type2: 0, type3: 0, superlot: 0 },
+      cadeaux: cadeaux || []
+    });
+    const inserted = first(data);
+    // Créer les sous-régions associées
+    if (req.body.sous_regions && inserted?.id) {
+      for (const sr of req.body.sous_regions) {
+        await db.insert('tournee_sous_regions', {
+          tournee_id: inserted.id,
+          nom: sr.nom,
+          date: sr.date || null
+        });
+      }
+    }
+    res.json(inserted);
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
 app.put('/api/tournees/:id', requireAuth, async (req, res) => {
   try {
-    const data = await db.update('tournees', `id=eq.${req.params.id}`, req.body);
+    const allowed = {};
+    if (req.body.region_id !== undefined) allowed.region_id = req.body.region_id;
+    if (req.body.region !== undefined) allowed.region = req.body.region;
+    if (req.body.date_debut !== undefined) allowed.date_debut = req.body.date_debut;
+    if (req.body.date_fin !== undefined) allowed.date_fin = req.body.date_fin;
+    if (req.body.cadeaux !== undefined) allowed.cadeaux = req.body.cadeaux;
+    if (req.body.stock_initial !== undefined) allowed.stock_initial = req.body.stock_initial;
+    if (req.body.stock_actuel !== undefined) allowed.stock_actuel = req.body.stock_actuel;
+    const data = await db.update('tournees', `id=eq.${req.params.id}`, allowed);
+    // Mettre à jour les sous-régions
+    if (req.body.sous_regions) {
+      await db.delete('tournee_sous_regions', `tournee_id=eq.${req.params.id}`);
+      for (const sr of req.body.sous_regions) {
+        await db.insert('tournee_sous_regions', { tournee_id: parseInt(req.params.id), nom: sr.nom, date: sr.date || null });
+      }
+    }
     res.json(first(data) || req.body);
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
 app.delete('/api/tournees/:id', requireAuth, requireAdmin, async (req, res) => {
   try { await db.delete('tournees', `id=eq.${req.params.id}`); res.json({ success: true }); }
+  catch (err) { res.status(500).json({ error: err.message }); }
+});
+
+// ── SOUS-RÉGIONS ──────────────────────────────────────────────
+app.get('/api/tournees/:id/sous-regions', requireAuth, async (req, res) => {
+  try { res.json(await db.select('tournee_sous_regions', `?tournee_id=eq.${req.params.id}&order=nom`) || []); }
+  catch (err) { res.status(500).json({ error: err.message }); }
+});
+
+app.post('/api/tournees/:id/sous-regions', requireAuth, async (req, res) => {
+  const { nom, date } = req.body;
+  if (!nom) return res.status(400).json({ error: 'Le nom est requis' });
+  try {
+    const data = await db.insert('tournee_sous_regions', { tournee_id: parseInt(req.params.id), nom, date: date || null });
+    res.json(first(data));
+  } catch (err) { res.status(500).json({ error: err.message }); }
+});
+
+app.put('/api/sous-regions/:id', requireAuth, async (req, res) => {
+  try {
+    const data = await db.update('tournee_sous_regions', `id=eq.${req.params.id}`, req.body);
+    res.json(first(data) || req.body);
+  } catch (err) { res.status(500).json({ error: err.message }); }
+});
+
+app.delete('/api/sous-regions/:id', requireAuth, requireAdmin, async (req, res) => {
+  try { await db.delete('tournee_sous_regions', `id=eq.${req.params.id}`); res.json({ success: true }); }
   catch (err) { res.status(500).json({ error: err.message }); }
 });
 
@@ -275,20 +377,34 @@ app.delete('/api/questions/:id', requireAuth, requireAdmin, async (req, res) => 
 
 // ── GAME SUBMIT ──────────────────────────────────────────────
 app.post('/api/game/submit', requireAuth, async (req, res) => {
-  const { agent_id, pharmacy_id, tournee_id, niveau, reponse_correcte, cadeau_choisi, questions_data } = req.body;
+  const { agent_id, pharmacy_id, tournee_id, niveau, reponse_correcte, cadeau_choisi, cadeau_item, questions_data } = req.body;
   try {
-    const statut = reponse_correcte && cadeau_choisi ? `Gagné ${cadeau_choisi}`
+    const statut = reponse_correcte && (cadeau_choisi || cadeau_item) ? `Gagné ${cadeau_item || cadeau_choisi}`
                  : reponse_correcte ? `Niveau ${niveau} Réussi` : 'Perdu';
 
     await db.update('agents', `id=eq.${agent_id}`, { statut_jeu: statut });
 
-    if (reponse_correcte && cadeau_choisi) {
+    if (reponse_correcte && (cadeau_choisi || cadeau_item)) {
       const tournee = await db.single('tournees', `?id=eq.${tournee_id}`);
       if (tournee) {
-        const stock = { ...tournee.stock_actuel };
-        const key   = cadeau_choisi === 'Super Lot' ? 'superlot' : `type${cadeau_choisi.replace('Type ','')}`;
-        if (stock[key] > 0) stock[key]--;
-        await db.update('tournees', `id=eq.${tournee_id}`, { stock_actuel: stock });
+        if (cadeau_item && tournee.cadeaux?.length) {
+          // Nouveau format flexible : décrémenter dans cadeaux[]
+          const catIndex = niveau - 1; // niveau 1 → catégorie 0
+          if (tournee.cadeaux[catIndex]) {
+            const items = tournee.cadeaux[catIndex].items || [];
+            const itemIndex = items.findIndex(i => i.nom === cadeau_item);
+            if (itemIndex !== -1 && items[itemIndex].qt_actuel > 0) {
+              items[itemIndex].qt_actuel--;
+            }
+            await db.update('tournees', `id=eq.${tournee_id}`, { cadeaux: tournee.cadeaux });
+          }
+        } else if (cadeau_choisi) {
+          // Ancien format (rétrocompatibilité)
+          const stock = { ...tournee.stock_actuel };
+          const key   = cadeau_choisi === 'Super Lot' ? 'superlot' : `type${cadeau_choisi.replace('Type ','')}`;
+          if (stock[key] > 0) stock[key]--;
+          await db.update('tournees', `id=eq.${tournee_id}`, { stock_actuel: stock });
+        }
       }
     }
 
@@ -302,8 +418,8 @@ app.post('/api/game/submit', requireAuth, async (req, res) => {
       q2: questions_data?.[1]?.question || null, r2: questions_data?.[1]?.resultat || null,
       q3: questions_data?.[2]?.question || null, r3: questions_data?.[2]?.resultat || null,
       q4: questions_data?.[3]?.question || null, r4: questions_data?.[3]?.resultat || null,
-      cadeau_assigne:     !!(reponse_correcte && cadeau_choisi),
-      cadeau_description: cadeau_choisi || 'Aucun'
+      cadeau_assigne:     !!(reponse_correcte && (cadeau_choisi || cadeau_item)),
+      cadeau_description: cadeau_item || cadeau_choisi || 'Aucun'
     });
 
     await db.update('pharmacies', `id=eq.${pharmacy_id}`, { est_visitee: true });
@@ -325,7 +441,7 @@ app.delete('/api/bilans/:id', requireAuth, requireAdmin, async (req, res) => {
 // ── STOCK ────────────────────────────────────────────────────
 app.get('/api/stock/:tournee_id', requireAuth, async (req, res) => {
   try {
-    const data = await db.single('tournees', `?id=eq.${req.params.tournee_id}&select=stock_actuel,stock_initial,region`);
+    const data = await db.single('tournees', `?id=eq.${req.params.id}&select=stock_actuel,stock_initial,region,cadeaux`);
     res.json(data);
   } catch (err) { res.status(500).json({ error: err.message }); }
 });

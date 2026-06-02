@@ -6,6 +6,55 @@
   <title>Tournées — Avène</title>
   <link rel="stylesheet" href="/css/main.css">
   <link rel="stylesheet" href="/css/animations.css">
+  <style>
+    .sous-region-item, .categorie-item, .cadeau-item {
+      display: flex; gap: 8px; align-items: center; margin-bottom: 8px;
+    }
+    .sous-region-item input, .categorie-item input, .cadeau-item input {
+      flex: 1;
+    }
+    .sous-region-item input[type="date"] { flex: 0 0 160px; }
+    .cadeau-item input:first-child { flex: 2; }
+    .cadeau-item input:last-child { flex: 0 0 100px; }
+    .btn-sm-icon {
+      padding: 4px 8px; font-size: 0.8rem; border-radius: 6px;
+      border: none; cursor: pointer; background: rgba(231,76,60,0.1);
+      color: var(--error); transition: var(--transition);
+    }
+    .btn-sm-icon:hover { background: var(--error); color: white; }
+    .btn-add-sm {
+      padding: 6px 14px; font-size: 0.8rem; border-radius: 8px;
+      border: 1px dashed var(--secondary); cursor: pointer;
+      background: transparent; color: var(--secondary-dark);
+      transition: var(--transition); margin-bottom: 12px;
+    }
+    .btn-add-sm:hover { background: rgba(162,210,223,0.1); }
+    .categorie-box {
+      background: var(--bg); border-radius: var(--radius-sm);
+      padding: 16px; margin-bottom: 12px;
+      border: 1px solid var(--border);
+    }
+    .categorie-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 12px;
+    }
+    .categorie-header strong { font-size: 0.9rem; }
+    .region-add-inline { display: flex; gap: 8px; align-items: center; }
+    .region-add-inline input { flex: 1; }
+    .badge-cat { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+    .subregions-list { display: flex; flex-wrap: wrap; gap: 4px; }
+    .subregion-tag {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 2px 8px; background: rgba(162,210,223,0.15);
+      border-radius: 12px; font-size: 0.75rem; color: var(--secondary-dark);
+    }
+    .cadeaux-summary { display: flex; flex-wrap: wrap; gap: 6px; }
+    .cadeau-summary-tag {
+      padding: 2px 8px; background: rgba(227,122,90,0.1);
+      border-radius: 12px; font-size: 0.75rem; color: var(--primary);
+    }
+    .stock-edit-section { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); }
+  </style>
 </head>
 <body>
 <div class="app-layout">
@@ -38,7 +87,7 @@
       <div>
         <button class="hamburger" onclick="toggleSidebar()"><span></span><span></span><span></span></button>
         <div class="page-title">Tournées</div>
-        <div class="page-subtitle">Gestion des tournées et stocks</div>
+        <div class="page-subtitle">Gestion des tournées par région / sous-région</div>
       </div>
       <button class="btn btn-primary" onclick="openCreateModal()">+ Nouvelle Tournée</button>
     </header>
@@ -66,47 +115,61 @@
 
 <!-- Create/Edit Modal -->
 <div class="modal-overlay" id="tourneeModal">
-  <div class="modal">
+  <div class="modal" style="max-width:700px;">
     <div class="modal-header">
       <h3 class="modal-title" id="modalTitle">Nouvelle Tournée</h3>
       <button class="modal-close" onclick="Modal.close('tourneeModal')">✕</button>
     </div>
     <div class="modal-body">
       <input type="hidden" id="editId">
+
+      <!-- Région -->
       <div class="form-group">
         <label class="form-label">Région *</label>
-        <input type="text" id="fRegion" class="form-control" placeholder="ex: Tunis Nord">
+        <div id="regionSelectContainer">
+          <div class="region-add-inline">
+            <select id="fRegion" class="form-control" onchange="onRegionChange()">
+              <option value="">Choisir une région…</option>
+            </select>
+            <button class="btn btn-sm btn-outline" onclick="showAddRegion()" title="Ajouter une nouvelle région">+</button>
+          </div>
+        </div>
+        <div id="addRegionForm" style="display:none;margin-top:8px;">
+          <div class="region-add-inline">
+            <input type="text" id="fNewRegion" class="form-control" placeholder="Nom de la nouvelle région">
+            <button class="btn btn-sm btn-success" onclick="addNewRegion()">✅</button>
+            <button class="btn btn-sm btn-outline" onclick="cancelAddRegion()">✕</button>
+          </div>
+        </div>
       </div>
+
+      <!-- Dates globales -->
       <div class="form-row">
         <div class="form-group">
-          <label class="form-label">Date de début *</label>
+          <label class="form-label">Date début *</label>
           <input type="date" id="fDateDebut" class="form-control">
         </div>
         <div class="form-group">
-          <label class="form-label">Date de fin *</label>
+          <label class="form-label">Date fin *</label>
           <input type="date" id="fDateFin" class="form-control">
         </div>
       </div>
-      <p class="text-muted text-sm mb-4" style="font-weight:600;color:var(--text);margin-top:8px;">📦 Stock initial des cadeaux</p>
-      <div class="form-row">
-        <div class="form-group">
-          <label class="form-label">Cadeau Type 1</label>
-          <input type="number" id="sType1" class="form-control" value="50" min="0">
-        </div>
-        <div class="form-group">
-          <label class="form-label">Cadeau Type 2</label>
-          <input type="number" id="sType2" class="form-control" value="30" min="0">
-        </div>
+
+      <!-- Sous-régions -->
+      <div class="form-group">
+        <label class="form-label">Sous-régions</label>
+        <div id="sousRegionsContainer"></div>
+        <button class="btn-add-sm" onclick="addSousRegion()">+ Ajouter une sous-région</button>
       </div>
-      <div class="form-row">
-        <div class="form-group">
-          <label class="form-label">Cadeau Type 3</label>
-          <input type="number" id="sType3" class="form-control" value="10" min="0">
-        </div>
-        <div class="form-group">
-          <label class="form-label">Super Lot</label>
-          <input type="number" id="sSuperlot" class="form-control" value="2" min="0">
-        </div>
+
+      <hr class="divider">
+
+      <!-- Cadeaux -->
+      <div class="form-group">
+        <label class="form-label">📦 Cadeaux par catégorie</label>
+        <p class="text-muted text-sm mb-4">Ajoutez des catégories de cadeaux et leurs articles avec quantités.</p>
+        <div id="cadeauxContainer"></div>
+        <button class="btn-add-sm" onclick="addCategorie()">+ Ajouter une catégorie</button>
       </div>
     </div>
     <div class="modal-footer">
@@ -116,36 +179,17 @@
   </div>
 </div>
 
-<!-- Stock Edit Modal -->
+<!-- Stock Edit Modal (pour le nouveau format) -->
 <div class="modal-overlay" id="stockModal">
-  <div class="modal">
+  <div class="modal" style="max-width:600px;">
     <div class="modal-header">
-      <h3 class="modal-title">Modifier le stock actuel</h3>
+      <h3 class="modal-title">Ajuster le stock</h3>
       <button class="modal-close" onclick="Modal.close('stockModal')">✕</button>
     </div>
     <div class="modal-body">
       <input type="hidden" id="stockEditId">
-      <p class="text-muted mb-4">Ajustez les quantités de stock disponibles pour cette tournée.</p>
-      <div class="form-row">
-        <div class="form-group">
-          <label class="form-label">Type 1</label>
-          <input type="number" id="stType1" class="form-control" min="0">
-        </div>
-        <div class="form-group">
-          <label class="form-label">Type 2</label>
-          <input type="number" id="stType2" class="form-control" min="0">
-        </div>
-      </div>
-      <div class="form-row">
-        <div class="form-group">
-          <label class="form-label">Type 3</label>
-          <input type="number" id="stType3" class="form-control" min="0">
-        </div>
-        <div class="form-group">
-          <label class="form-label">Super Lot</label>
-          <input type="number" id="stSuperlot" class="form-control" min="0">
-        </div>
-      </div>
+      <p class="text-muted mb-4">Ajustez les quantités disponibles pour chaque article.</p>
+      <div id="stockEditContainer"></div>
     </div>
     <div class="modal-footer">
       <button class="btn btn-outline" onclick="Modal.close('stockModal')">Annuler</button>
@@ -159,15 +203,18 @@
 <script src="/js/layout.js"></script>
 <script>
 let allTournees = [];
+let allRegions = [];
 
+// ── Page init ──────────────────────────────────────────────
 async function loadPage() {
   await Auth.init();
   renderLayout();
-  await loadTournees();
+  await loadData();
 }
 
-async function loadTournees() {
+async function loadData() {
   try {
+    allRegions = await API.get('/api/regions') || [];
     allTournees = await API.get('/api/tournees') || [];
     renderTable(allTournees);
   } catch (err) {
@@ -175,6 +222,7 @@ async function loadTournees() {
   }
 }
 
+// ── Table ──────────────────────────────────────────────────
 function renderTable(data) {
   if (!data.length) {
     document.getElementById('tableContainer').innerHTML = `
@@ -190,24 +238,35 @@ function renderTable(data) {
       <table class="table" id="mainTable">
         <thead>
           <tr>
-            <th>Région</th><th>Date début</th><th>Date fin</th>
-            <th>Stock Type 1</th><th>Stock Type 2</th><th>Stock Type 3</th><th>Super Lot</th>
-            <th>Actions</th>
+            <th>Région</th><th>Sous-régions</th><th>Date début</th><th>Date fin</th>
+            <th>Cadeaux</th><th>Actions</th>
           </tr>
         </thead>
         <tbody>
           ${data.map(t => {
-            const s = t.stock_actuel || {};
-            const ini = t.stock_initial || {};
+            const regionName = t.region_nom || t.region || '—';
+            const subs = t.sous_regions || [];
+            const cadeaux = t.cadeaux || [];
             return `
               <tr>
-                <td><strong>${t.region}</strong></td>
+                <td><strong>${regionName}</strong></td>
+                <td>
+                  ${subs.length
+                    ? `<div class="subregions-list">${subs.map(s =>
+                        `<span class="subregion-tag">${s.nom}${s.date ? ' ('+formatDate(s.date)+')' : ''}</span>`
+                      ).join('')}</div>`
+                    : '<span class="text-muted">—</span>'}
+                </td>
                 <td>${formatDate(t.date_debut)}</td>
                 <td>${formatDate(t.date_fin)}</td>
-                <td>${stockBadge(s.type1, ini.type1)}</td>
-                <td>${stockBadge(s.type2, ini.type2)}</td>
-                <td>${stockBadge(s.type3, ini.type3)}</td>
-                <td>${stockBadge(s.superlot, ini.superlot)}</td>
+                <td>
+                  ${cadeaux.length
+                    ? `<div class="cadeaux-summary">${cadeaux.map(c => {
+                        const total = (c.items||[]).reduce((s, i) => s + (i.qt_actuel||0), 0);
+                        return `<span class="cadeau-summary-tag">${c.nom}: ${total}</span>`;
+                      }).join('')}</div>`
+                    : '<span class="text-muted">—</span>'}
+                </td>
                 <td>
                   <div class="actions-bar">
                     <button class="btn btn-sm btn-outline" onclick="editStock(${t.id})">📦 Stock</button>
@@ -227,28 +286,188 @@ function renderTable(data) {
   }
 }
 
-function stockBadge(cur, ini) {
-  cur = cur || 0; ini = ini || 0;
-  const pct = ini ? Math.round((cur/ini)*100) : 0;
-  const cls = pct === 0 ? 'badge-error' : pct < 30 ? 'badge-warning' : 'badge-success';
-  return `<span class="badge ${cls}">${cur} / ${ini}</span>`;
-}
-
 function filterTable() {
   const q = document.getElementById('searchInput').value.toLowerCase();
-  renderTable(allTournees.filter(t => t.region.toLowerCase().includes(q)));
+  renderTable(allTournees.filter(t => {
+    const regionName = (t.region_nom || t.region || '').toLowerCase();
+    const subs = (t.sous_regions || []).map(s => s.nom.toLowerCase()).join(' ');
+    return regionName.includes(q) || subs.includes(q);
+  }));
 }
 
+// ── Region management ──────────────────────────────────────
+function populateRegionSelect(selectedId) {
+  const sel = document.getElementById('fRegion');
+  sel.innerHTML = '<option value="">Choisir une région…</option>' +
+    allRegions.map(r => `<option value="${r.id}"${r.id === selectedId ? ' selected' : ''}>${r.nom}</option>`).join('');
+}
+
+function onRegionChange() {
+  // rien de spécial
+}
+
+function showAddRegion() {
+  document.getElementById('addRegionForm').style.display = 'block';
+  document.getElementById('fNewRegion').focus();
+}
+
+function cancelAddRegion() {
+  document.getElementById('addRegionForm').style.display = 'none';
+  document.getElementById('fNewRegion').value = '';
+}
+
+async function addNewRegion() {
+  const nom = document.getElementById('fNewRegion').value.trim();
+  if (!nom) { Toast.warning('Entrez un nom de région'); return; }
+  // Vérifier doublon
+  if (allRegions.some(r => r.nom.toLowerCase() === nom.toLowerCase())) {
+    Toast.warning('Cette région existe déjà');
+    return;
+  }
+  try {
+    const created = await API.post('/api/regions', { nom });
+    allRegions.push(created);
+    populateRegionSelect(created.id);
+    cancelAddRegion();
+    Toast.success(`Région « ${nom} » ajoutée`);
+  } catch (err) {
+    Toast.error(err.message);
+  }
+}
+
+// ── Sous-régions ───────────────────────────────────────────
+let sousRegionsState = [];
+
+function addSousRegion(nom, date) {
+  const container = document.getElementById('sousRegionsContainer');
+  const idx = sousRegionsState.length;
+  sousRegionsState.push({ nom: nom || '', date: date || '' });
+  const div = document.createElement('div');
+  div.className = 'sous-region-item';
+  div.dataset.idx = idx;
+  div.innerHTML = `
+    <input type="text" class="form-control" placeholder="Nom de la sous-région" value="${nom || ''}"
+      oninput="sousRegionsState[${idx}].nom=this.value">
+    <input type="date" class="form-control" value="${date || ''}"
+      oninput="sousRegionsState[${idx}].date=this.value">
+    <button class="btn-sm-icon" onclick="removeSousRegion(${idx})">✕</button>
+  `;
+  container.appendChild(div);
+}
+
+function removeSousRegion(idx) {
+  sousRegionsState.splice(idx, 1);
+  renderSousRegions();
+}
+
+function renderSousRegions() {
+  const container = document.getElementById('sousRegionsContainer');
+  container.innerHTML = '';
+  sousRegionsState.forEach((sr, i) => {
+    const div = document.createElement('div');
+    div.className = 'sous-region-item';
+    div.innerHTML = `
+      <input type="text" class="form-control" placeholder="Nom de la sous-région" value="${sr.nom}"
+        oninput="sousRegionsState[${i}].nom=this.value">
+      <input type="date" class="form-control" value="${sr.date}"
+        oninput="sousRegionsState[${i}].date=this.value">
+      <button class="btn-sm-icon" onclick="removeSousRegion(${i})">✕</button>
+    `;
+    container.appendChild(div);
+  });
+}
+
+// ── Cadeaux ────────────────────────────────────────────────
+let cadeauxState = [];
+
+function addCategorie(nom, items) {
+  const cat = {
+    nom: nom || `Catégorie ${cadeauxState.length + 1}`,
+    items: items || []
+  };
+  cadeauxState.push(cat);
+  renderCadeaux();
+}
+
+function removeCategorie(idx) {
+  cadeauxState.splice(idx, 1);
+  renderCadeaux();
+}
+
+function renameCategorie(idx, nom) {
+  cadeauxState[idx].nom = nom;
+}
+
+function addCadeauItem(catIdx, itemNom, qtInitial) {
+  cadeauxState[catIdx].items.push({
+    nom: itemNom || '',
+    qt_initial: parseInt(qtInitial) || 0,
+    qt_actuel: parseInt(qtInitial) || 0
+  });
+  renderCadeaux();
+}
+
+function removeCadeauItem(catIdx, itemIdx) {
+  cadeauxState[catIdx].items.splice(itemIdx, 1);
+  renderCadeaux();
+}
+
+function updateCadeauItem(catIdx, itemIdx, field, value) {
+  if (field === 'nom') {
+    cadeauxState[catIdx].items[itemIdx].nom = value;
+  } else if (field === 'qt') {
+    const v = parseInt(value) || 0;
+    cadeauxState[catIdx].items[itemIdx].qt_initial = v;
+    cadeauxState[catIdx].items[itemIdx].qt_actuel = v;
+  }
+}
+
+function renderCadeaux() {
+  const container = document.getElementById('cadeauxContainer');
+  container.innerHTML = '';
+  cadeauxState.forEach((cat, ci) => {
+    const box = document.createElement('div');
+    box.className = 'categorie-box';
+    box.innerHTML = `
+      <div class="categorie-header">
+        <div style="display:flex;align-items:center;gap:8px;flex:1;">
+          <strong>Catégorie ${ci + 1}</strong>
+          <input type="text" class="form-control" style="flex:1;padding:6px 10px;font-size:0.85rem;"
+            value="${cat.nom}" placeholder="Nom de la catégorie"
+            oninput="renameCategorie(${ci}, this.value)">
+        </div>
+        <button class="btn-sm-icon" onclick="removeCategorie(${ci})">🗑️</button>
+      </div>
+      <div id="catItems_${ci}">
+        ${cat.items.map((item, ii) => `
+          <div class="cadeau-item">
+            <input type="text" class="form-control" placeholder="Nom de l'article"
+              value="${item.nom}"
+              oninput="updateCadeauItem(${ci}, ${ii}, 'nom', this.value)">
+            <input type="number" class="form-control" placeholder="Qté" min="0"
+              value="${item.qt_initial || 0}"
+              oninput="updateCadeauItem(${ci}, ${ii}, 'qt', this.value)">
+            <button class="btn-sm-icon" onclick="removeCadeauItem(${ci}, ${ii})">✕</button>
+          </div>
+        `).join('')}
+      </div>
+      <button class="btn-add-sm" onclick="addCadeauItem(${ci}, '', 0)">+ Ajouter un article</button>
+    `;
+    container.appendChild(box);
+  });
+}
+
+// ── Open / Edit ─────────────────────────────────────────────
 function openCreateModal() {
   document.getElementById('editId').value = '';
   document.getElementById('modalTitle').textContent = 'Nouvelle Tournée';
-  document.getElementById('fRegion').value = '';
   document.getElementById('fDateDebut').value = '';
   document.getElementById('fDateFin').value = '';
-  document.getElementById('sType1').value = 50;
-  document.getElementById('sType2').value = 30;
-  document.getElementById('sType3').value = 10;
-  document.getElementById('sSuperlot').value = 2;
+  populateRegionSelect(null);
+  sousRegionsState = [];
+  document.getElementById('sousRegionsContainer').innerHTML = '';
+  cadeauxState = [];
+  document.getElementById('cadeauxContainer').innerHTML = '';
   Modal.open('tourneeModal');
 }
 
@@ -257,32 +476,73 @@ function editTournee(id) {
   if (!t) return;
   document.getElementById('editId').value = t.id;
   document.getElementById('modalTitle').textContent = 'Modifier la tournée';
-  document.getElementById('fRegion').value = t.region;
   document.getElementById('fDateDebut').value = t.date_debut;
   document.getElementById('fDateFin').value = t.date_fin;
-  const ini = t.stock_initial || {};
-  document.getElementById('sType1').value = ini.type1 || 0;
-  document.getElementById('sType2').value = ini.type2 || 0;
-  document.getElementById('sType3').value = ini.type3 || 0;
-  document.getElementById('sSuperlot').value = ini.superlot || 0;
+
+  populateRegionSelect(t.region_id);
+
+  // Sous-régions
+  const subs = t.sous_regions || [];
+  sousRegionsState = subs.map(s => ({ nom: s.nom || '', date: s.date || '' }));
+  renderSousRegions();
+
+  // Cadeaux
+  const cadeaux = t.cadeaux || [];
+  cadeauxState = cadeaux.map(c => ({
+    nom: c.nom,
+    items: (c.items || []).map(i => ({
+      nom: i.nom,
+      qt_initial: i.qt_initial || 0,
+      qt_actuel: i.qt_actuel || 0
+    }))
+  }));
+  renderCadeaux();
+
   Modal.open('tourneeModal');
 }
 
+// ── Save ────────────────────────────────────────────────────
 async function saveTournee() {
   const id = document.getElementById('editId').value;
-  const stock = {
-    type1: parseInt(document.getElementById('sType1').value),
-    type2: parseInt(document.getElementById('sType2').value),
-    type3: parseInt(document.getElementById('sType3').value),
-    superlot: parseInt(document.getElementById('sSuperlot').value),
-  };
+  const regionId = document.getElementById('fRegion').value;
+
+  if (!regionId) { Toast.warning('Sélectionnez ou ajoutez une région'); return; }
+  const dateDebut = document.getElementById('fDateDebut').value;
+  const dateFin = document.getElementById('fDateFin').value;
+  if (!dateDebut || !dateFin) { Toast.warning('Les dates sont requises'); return; }
+
+  // Récupérer les sous-régions
+  const sousRegions = sousRegionsState
+    .filter(sr => sr.nom.trim())
+    .map(sr => ({ nom: sr.nom.trim(), date: sr.date || null }));
+
+  // Récupérer les cadeaux (nettoyage)
+  const cadeaux = cadeauxState
+    .filter(c => c.nom.trim())
+    .map(c => ({
+      nom: c.nom.trim(),
+      items: (c.items || [])
+        .filter(i => i.nom.trim())
+        .map(i => ({
+          nom: i.nom.trim(),
+          qt_initial: parseInt(i.qt_initial) || 0,
+          qt_actuel: parseInt(i.qt_actuel) || 0
+        }))
+    }));
+
   const body = {
-    region: document.getElementById('fRegion').value.trim(),
-    date_debut: document.getElementById('fDateDebut').value,
-    date_fin: document.getElementById('fDateFin').value,
-    stock_initial: stock
+    region_id: parseInt(regionId),
+    date_debut: dateDebut,
+    date_fin: dateFin,
+    sous_regions: sousRegions,
+    cadeaux: cadeaux
   };
-  if (!body.region || !body.date_debut || !body.date_fin) { Toast.warning('Tous les champs obligatoires sont requis'); return; }
+
+  // Si une région text a été entrée (fallback), l'envoyer aussi
+  const regionText = document.getElementById('fRegion').options[document.getElementById('fRegion').selectedIndex]?.text || '';
+  if (regionText && regionText !== 'Choisir une région…') {
+    // region_id sera utilisé par le serveur
+  }
 
   const btn = document.getElementById('saveBtn');
   btn.disabled = true; btn.textContent = 'Enregistrement…';
@@ -295,7 +555,7 @@ async function saveTournee() {
       Toast.success('Tournée créée');
     }
     Modal.close('tourneeModal');
-    await loadTournees();
+    await loadData();
   } catch (err) {
     Toast.error(err.message);
   } finally {
@@ -303,42 +563,109 @@ async function saveTournee() {
   }
 }
 
+// ── Stock Edit ──────────────────────────────────────────────
 function editStock(id) {
   const t = allTournees.find(x => x.id === id);
   if (!t) return;
-  const s = t.stock_actuel || {};
   document.getElementById('stockEditId').value = id;
-  document.getElementById('stType1').value = s.type1 || 0;
-  document.getElementById('stType2').value = s.type2 || 0;
-  document.getElementById('stType3').value = s.type3 || 0;
-  document.getElementById('stSuperlot').value = s.superlot || 0;
+
+  const cadeaux = t.cadeaux || [];
+  const container = document.getElementById('stockEditContainer');
+
+  if (cadeaux.length > 0) {
+    // Nouveau format
+    container.innerHTML = cadeaux.map((cat, ci) => `
+      <div class="categorie-box" style="margin-bottom:12px;">
+        <div class="categorie-header">
+          <strong>${cat.nom}</strong>
+        </div>
+        ${(cat.items || []).map((item, ii) => `
+          <div class="cadeau-item" style="margin-bottom:6px;">
+            <span style="flex:1;font-size:0.85rem;font-weight:500;">${item.nom}</span>
+            <input type="number" class="form-control" style="flex:0 0 100px;"
+              value="${item.qt_actuel || 0}" min="0"
+              data-cat="${ci}" data-item="${ii}" id="stk_${ci}_${ii}">
+          </div>
+        `).join('')}
+      </div>
+    `).join('');
+  } else {
+    // Ancien format (fallback)
+    const s = t.stock_actuel || {};
+    container.innerHTML = `
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Type 1</label>
+          <input type="number" id="stType1" class="form-control" value="${s.type1||0}" min="0">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Type 2</label>
+          <input type="number" id="stType2" class="form-control" value="${s.type2||0}" min="0">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Type 3</label>
+          <input type="number" id="stType3" class="form-control" value="${s.type3||0}" min="0">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Super Lot</label>
+          <input type="number" id="stSuperlot" class="form-control" value="${s.superlot||0}" min="0">
+        </div>
+      </div>`;
+  }
   Modal.open('stockModal');
 }
 
 async function saveStock() {
   const id = document.getElementById('stockEditId').value;
-  const stock_actuel = {
-    type1: parseInt(document.getElementById('stType1').value),
-    type2: parseInt(document.getElementById('stType2').value),
-    type3: parseInt(document.getElementById('stType3').value),
-    superlot: parseInt(document.getElementById('stSuperlot').value),
-  };
-  try {
-    await API.put(`/api/tournees/${id}`, { stock_actuel });
-    Toast.success('Stock mis à jour');
-    Modal.close('stockModal');
-    await loadTournees();
-  } catch (err) {
-    Toast.error(err.message);
+  const t = allTournees.find(x => x.id === id);
+  if (!t) return;
+
+  const cadeaux = t.cadeaux || [];
+  if (cadeaux.length > 0) {
+    // Nouveau format : mettre à jour qt_actuel depuis les inputs
+    const updated = JSON.parse(JSON.stringify(cadeaux)); // deep clone
+    updated.forEach((cat, ci) => {
+      (cat.items || []).forEach((item, ii) => {
+        const el = document.getElementById(`stk_${ci}_${ii}`);
+        if (el) item.qt_actuel = parseInt(el.value) || 0;
+      });
+    });
+    try {
+      await API.put(`/api/tournees/${id}`, { cadeaux: updated });
+      Toast.success('Stock mis à jour');
+      Modal.close('stockModal');
+      await loadData();
+    } catch (err) {
+      Toast.error(err.message);
+    }
+  } else {
+    // Ancien format
+    const stock_actuel = {
+      type1: parseInt(document.getElementById('stType1')?.value) || 0,
+      type2: parseInt(document.getElementById('stType2')?.value) || 0,
+      type3: parseInt(document.getElementById('stType3')?.value) || 0,
+      superlot: parseInt(document.getElementById('stSuperlot')?.value) || 0,
+    };
+    try {
+      await API.put(`/api/tournees/${id}`, { stock_actuel });
+      Toast.success('Stock mis à jour');
+      Modal.close('stockModal');
+      await loadData();
+    } catch (err) {
+      Toast.error(err.message);
+    }
   }
 }
 
+// ── Delete ──────────────────────────────────────────────────
 async function deleteTournee(id) {
   confirmAction('Supprimer cette tournée ? Toutes les pharmacies associées seront également supprimées.', async () => {
     try {
       await API.delete(`/api/tournees/${id}`);
       Toast.success('Tournée supprimée');
-      await loadTournees();
+      await loadData();
     } catch (err) {
       Toast.error(err.message);
     }
