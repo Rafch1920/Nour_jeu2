@@ -319,7 +319,8 @@ app.get('/api/pharmacies', requireAuth, async (req, res) => {
   const { tournee_id } = req.query;
   try {
     let qs = '?order=nom';
-    if (tournee_id) qs += `&tournee_id=eq.${tournee_id}`;
+    const tid = parseInt(tournee_id);
+    if (tid) qs += `&tournee_id=eq.${tid}`;
     res.json(await db.select('pharmacies', qs) || []);
   } catch (err) { res.status(500).json({ error: err.message }); }
 });

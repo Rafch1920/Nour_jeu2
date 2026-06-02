@@ -80,6 +80,7 @@ const GameEngine = {
       if (!pharm) return;
 
       const selT = document.getElementById('selTournee');
+      if (!pharm.tournee_id) return;
       selT.value = pharm.tournee_id;
       await this.onTourneeChange();
 
@@ -107,7 +108,7 @@ const GameEngine = {
     document.getElementById('stockPreview').style.display = 'none';
     document.getElementById('agentStatutAlert').style.display = 'none';
 
-    const tourneeId = selT.value;
+    const tourneeId = parseInt(selT.value);
     if (!tourneeId) return;
 
     // Store tournee data
