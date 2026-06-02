@@ -39,6 +39,8 @@ ALTER TABLE tournees ADD COLUMN IF NOT EXISTS cadeaux JSONB NOT NULL DEFAULT '[]
 ALTER TABLE tournees ADD COLUMN IF NOT EXISTS active BOOLEAN DEFAULT true;
 ALTER TABLE tournees ALTER COLUMN region DROP NOT NULL;
 ALTER TABLE tournees ALTER COLUMN date_fin DROP NOT NULL;
+ALTER TABLE tournee_sous_regions ADD COLUMN IF NOT EXISTS date_debut DATE;
+ALTER TABLE tournee_sous_regions ADD COLUMN IF NOT EXISTS date_fin DATE;
 
 -- 4. Sous-régions d'une tournée
 CREATE TABLE IF NOT EXISTS tournee_sous_regions (
