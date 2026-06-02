@@ -48,11 +48,25 @@
       padding: 2px 8px; background: rgba(162,210,223,0.15);
       border-radius: 12px; font-size: 0.75rem; color: var(--secondary-dark);
     }
-    .cadeaux-summary { display: flex; flex-wrap: wrap; gap: 6px; }
+    .cadeaux-summary { display: flex; flex-wrap: wrap; gap: 6px; position: relative; }
     .cadeau-summary-tag {
       padding: 2px 8px; background: rgba(227,122,90,0.1);
       border-radius: 12px; font-size: 0.75rem; color: var(--primary);
+      cursor: help; position: relative;
     }
+    .cadeau-tooltip {
+      display: none; position: absolute; z-index: 500;
+      background: var(--text); color: white; border-radius: var(--radius-sm);
+      padding: 12px 16px; font-size: 0.78rem; min-width: 240px;
+      box-shadow: var(--shadow-lg); top: calc(100% + 8px); left: 0;
+    }
+    .cadeau-summary-tag:hover .cadeau-tooltip { display: block; }
+    .cadeau-tooltip .tt-cat { margin-bottom: 8px; }
+    .cadeau-tooltip .tt-cat strong { display: block; margin-bottom: 4px; font-size: 0.8rem; }
+    .cadeau-tooltip .tt-item { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 3px; }
+    .cadeau-tooltip .tt-bar-wrap { flex: 1; height: 4px; background: rgba(255,255,255,0.2); border-radius: 2px; overflow: hidden; }
+    .cadeau-tooltip .tt-bar-fill { height: 100%; background: var(--primary-light); border-radius: 2px; transition: width 0.3s; }
+    .cadeau-tooltip .tt-qty { font-size: 0.7rem; opacity: 0.8; white-space: nowrap; }
     .stock-edit-section { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); }
   </style>
 </head>
@@ -143,23 +157,24 @@
         </div>
       </div>
 
-      <!-- Dates globales -->
-      <!-- Active (pas de date de fin) -->
-      <div class="form-group">
-        <label class="form-label" style="display:flex;align-items:center;gap:10px;cursor:pointer;text-transform:none;letter-spacing:0;">
-          <input type="checkbox" id="fActive" checked onchange="toggleActive()" style="width:18px;height:18px;cursor:pointer;">
-          Tournée active (sans date de fin)
-        </label>
-      </div>
+      <!-- Statut -->
       <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Statut</label>
+          <select id="fStatut" class="form-control" onchange="toggleStatut()">
+            <option value="active">🟢 Active</option>
+            <option value="en_pause">🟡 En pause</option>
+            <option value="termine">🔴 Terminée</option>
+          </select>
+        </div>
         <div class="form-group">
           <label class="form-label">Date début *</label>
           <input type="date" id="fDateDebut" class="form-control">
         </div>
-        <div class="form-group" id="dateFinGroup">
-          <label class="form-label">Date fin</label>
-          <input type="date" id="fDateFin" class="form-control">
-        </div>
+      </div>
+      <div class="form-group" id="dateFinGroup" style="display:none;">
+        <label class="form-label">Date fin</label>
+        <input type="date" id="fDateFin" class="form-control">
       </div>
 
       <!-- Sous-régions -->
@@ -254,6 +269,28 @@ function renderTable(data) {
             const regionName = t.region_nom || t.region || '—';
             const subs = t.sous_regions || [];
             const cadeaux = t.cadeaux || [];
+            const statutBadge = t.statut === 'active' ? '<span class="badge badge-success">🟢 Active</span>'
+              : t.statut === 'en_pause' ? '<span class="badge badge-warning">🟡 En pause</span>'
+              : '<span class="badge badge-muted">🔴 Terminée</span>';
+            const dateFinDisplay = t.statut === 'active' ? '<span class="badge badge-success">En cours</span>'
+              : t.statut === 'en_pause' ? '<span class="badge badge-warning">Suspendue</span>'
+              : formatDate(t.date_fin);
+            // Tooltip cadeaux
+            const cadeauxHtml = cadeaux.length
+              ? `<div class="cadeaux-summary">${cadeaux.map(c => {
+                  const totalCat = (c.items||[]).reduce((s, i) => s + (i.qt_actuel||0), 0);
+                  const totalInit = (c.items||[]).reduce((s, i) => s + (i.qt_initial||0), 0);
+                  const tooltipItems = (c.items||[]).map(i => {
+                    const pct = i.qt_initial > 0 ? Math.round((i.qt_actuel/i.qt_initial)*100) : 0;
+                    return `<div class="tt-item"><span>${i.nom}</span><div class="tt-bar-wrap"><div class="tt-bar-fill" style="width:${pct}%"></div></div><span class="tt-qty">${i.qt_actuel||0}/${i.qt_initial||0}</span></div>`;
+                  }).join('');
+                  return `<span class="cadeau-summary-tag">${c.nom}: ${totalCat}
+                    <div class="cadeau-tooltip">
+                      <div class="tt-cat"><strong>${c.nom}</strong>${tooltipItems}</div>
+                    </div>
+                  </span>`;
+                }).join('')}</div>`
+              : '<span class="text-muted">—</span>';
             return `
               <tr>
                 <td><strong>${regionName}</strong></td>
@@ -265,16 +302,9 @@ function renderTable(data) {
                     : '<span class="text-muted">—</span>'}
                 </td>
                 <td>${formatDate(t.date_debut)}</td>
-                <td>${t.active ? '<span class="badge badge-success">En cours</span>' : formatDate(t.date_fin)}</td>
-                <td>${t.active ? '<span class="badge badge-success">🟢 Active</span>' : '<span class="badge badge-muted">Terminée</span>'}</td>
-                <td>
-                  ${cadeaux.length
-                    ? `<div class="cadeaux-summary">${cadeaux.map(c => {
-                        const total = (c.items||[]).reduce((s, i) => s + (i.qt_actuel||0), 0);
-                        return `<span class="cadeau-summary-tag">${c.nom}: ${total}</span>`;
-                      }).join('')}</div>`
-                    : '<span class="text-muted">—</span>'}
-                </td>
+                <td>${dateFinDisplay}</td>
+                <td>${statutBadge}</td>
+                <td>${cadeauxHtml}</td>
                 <td>
                   <div class="actions-bar">
                     <button class="btn btn-sm btn-outline" onclick="editStock(${t.id})">📦 Stock</button>
@@ -312,10 +342,11 @@ function populateRegionSelect(selectedId) {
 
 function onRegionChange() {}
 
-function toggleActive() {
-  const active = document.getElementById('fActive').checked;
-  document.getElementById('dateFinGroup').style.display = active ? 'none' : 'block';
-  if (active) document.getElementById('fDateFin').value = '';
+function toggleStatut() {
+  const statut = document.getElementById('fStatut').value;
+  const showDateFin = statut !== 'active';
+  document.getElementById('dateFinGroup').style.display = showDateFin ? 'block' : 'none';
+  if (!showDateFin) document.getElementById('fDateFin').value = '';
 }
 
 function showAddRegion() {
@@ -479,7 +510,7 @@ function openCreateModal() {
   document.getElementById('modalTitle').textContent = 'Nouvelle Tournée';
   document.getElementById('fDateDebut').value = '';
   document.getElementById('fDateFin').value = '';
-  document.getElementById('fActive').checked = true;
+  document.getElementById('fStatut').value = 'active';
   document.getElementById('dateFinGroup').style.display = 'none';
   populateRegionSelect(null);
   sousRegionsState = [];
@@ -496,8 +527,8 @@ function editTournee(id) {
   document.getElementById('modalTitle').textContent = 'Modifier la tournée';
   document.getElementById('fDateDebut').value = t.date_debut;
   document.getElementById('fDateFin').value = t.date_fin || '';
-  document.getElementById('fActive').checked = t.active !== false;
-  document.getElementById('dateFinGroup').style.display = t.active ? 'none' : 'block';
+  document.getElementById('fStatut').value = t.statut || 'active';
+  document.getElementById('dateFinGroup').style.display = (t.statut === 'active') ? 'none' : 'block';
 
   populateRegionSelect(t.region_id);
 
@@ -525,12 +556,12 @@ function editTournee(id) {
 async function saveTournee() {
   const id = document.getElementById('editId').value;
   const regionId = document.getElementById('fRegion').value;
-  const active = document.getElementById('fActive').checked;
+  const statut = document.getElementById('fStatut').value;
 
   if (!regionId) { Toast.warning('Sélectionnez ou ajoutez une région'); return; }
   const dateDebut = document.getElementById('fDateDebut').value;
   if (!dateDebut) { Toast.warning('La date de début est requise'); return; }
-  const dateFin = active ? null : document.getElementById('fDateFin').value;
+  const dateFin = statut === 'active' ? null : document.getElementById('fDateFin').value;
 
   // Récupérer le nom de la région
   const regionSel = document.getElementById('fRegion');
@@ -560,7 +591,7 @@ async function saveTournee() {
     region: regionNom,
     date_debut: dateDebut,
     date_fin: dateFin,
-    active: active,
+    statut: statut,
     sous_regions: sousRegions,
     cadeaux: cadeaux
   };

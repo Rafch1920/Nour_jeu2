@@ -204,7 +204,7 @@ app.get('/api/tournees', requireAuth, async (req, res) => {
 });
 
 app.post('/api/tournees', requireAuth, async (req, res) => {
-  const { region_id, region, date_debut, date_fin, active, cadeaux } = req.body;
+  const { region_id, region, date_debut, date_fin, statut, cadeaux } = req.body;
   try {
     let finalRegionId = region_id;
     let regionName = region;
@@ -212,17 +212,17 @@ app.post('/api/tournees', requireAuth, async (req, res) => {
       const created = await db.insert('regions', { nom: region });
       finalRegionId = first(created)?.id;
     }
-    // Récupérer le nom de la région si non fourni
     if (finalRegionId && !regionName) {
       const reg = await db.single('regions', `?id=eq.${finalRegionId}`);
       regionName = reg?.nom;
     }
+    const finalStatut = statut || 'active';
     const data = await db.insert('tournees', {
       region_id: finalRegionId,
       region: regionName,
       date_debut,
-      date_fin: active ? null : (date_fin || null),
-      active: active !== undefined ? active : true,
+      date_fin: finalStatut === 'active' ? null : (date_fin || null),
+      statut: finalStatut,
       stock_initial: { type1: 0, type2: 0, type3: 0, superlot: 0 },
       stock_actuel: { type1: 0, type2: 0, type3: 0, superlot: 0 },
       cadeaux: cadeaux || []
@@ -249,9 +249,9 @@ app.put('/api/tournees/:id', requireAuth, async (req, res) => {
     if (req.body.region !== undefined) allowed.region = req.body.region;
     if (req.body.date_debut !== undefined) allowed.date_debut = req.body.date_debut;
     if (req.body.date_fin !== undefined) allowed.date_fin = req.body.date_fin;
-    if (req.body.active !== undefined) {
-      allowed.active = req.body.active;
-      if (req.body.active) allowed.date_fin = null;
+    if (req.body.statut !== undefined) {
+      allowed.statut = req.body.statut;
+      if (req.body.statut === 'active') allowed.date_fin = null;
     }
     if (req.body.cadeaux !== undefined) allowed.cadeaux = req.body.cadeaux;
     if (req.body.stock_initial !== undefined) allowed.stock_initial = req.body.stock_initial;
@@ -268,8 +268,21 @@ app.put('/api/tournees/:id', requireAuth, async (req, res) => {
 });
 
 app.delete('/api/tournees/:id', requireAuth, requireAdmin, async (req, res) => {
-  try { await db.delete('tournees', `id=eq.${req.params.id}`); res.json({ success: true }); }
-  catch (err) { res.status(500).json({ error: err.message }); }
+  try {
+    // Récupérer la région avant suppression
+    const tournee = await db.single('tournees', `?id=eq.${req.params.id}`);
+    const regionId = tournee?.region_id;
+    // Supprimer la tournée (cascade supprime sous_regions, pharmacies, agents)
+    await db.delete('tournees', `id=eq.${req.params.id}`);
+    // Nettoyer la région si plus utilisée
+    if (regionId) {
+      const remaining = await db.select('tournees', `?region_id=eq.${regionId}&limit=1`);
+      if (!remaining || remaining.length === 0) {
+        await db.delete('regions', `id=eq.${regionId}`);
+      }
+    }
+    res.json({ success: true });
+  } catch (err) { res.status(500).json({ error: err.message }); }
 });
 
 // ── SOUS-RÉGIONS ──────────────────────────────────────────────

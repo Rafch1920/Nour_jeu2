@@ -48,7 +48,8 @@ const GameEngine = {
         const opt = document.createElement('option');
         const regionName = t.region_nom || t.region;
         opt.value = t.id;
-        const dateRange = t.active ? `${formatDate(t.date_debut)} → ... (Active)` : `${formatDate(t.date_debut)} → ${formatDate(t.date_fin)}`;
+        const statutLabel = t.statut === 'active' ? 'Active' : t.statut === 'en_pause' ? 'En pause' : 'Terminée';
+        const dateRange = t.statut === 'active' ? `${formatDate(t.date_debut)} → ... (${statutLabel})` : `${formatDate(t.date_debut)} → ${formatDate(t.date_fin)} (${statutLabel})`;
         opt.textContent = `${regionName}  (${dateRange})`;
         opt.dataset.tournee = JSON.stringify(t);
         selT.appendChild(opt);

@@ -26,7 +26,7 @@ CREATE TABLE IF NOT EXISTS tournees (
     region VARCHAR(100),
     date_debut DATE NOT NULL,
     date_fin DATE,
-    active BOOLEAN DEFAULT true,
+    statut VARCHAR(20) DEFAULT 'active' CHECK (statut IN ('active', 'en_pause', 'termine')),
     stock_initial JSONB NOT NULL DEFAULT '{"type1": 50, "type2": 30, "type3": 10, "superlot": 2}',
     stock_actuel JSONB NOT NULL DEFAULT '{"type1": 50, "type2": 30, "type3": 10, "superlot": 2}',
     cadeaux JSONB NOT NULL DEFAULT '[]',
@@ -36,9 +36,11 @@ CREATE TABLE IF NOT EXISTS tournees (
 -- Migration pour les tables existantes
 ALTER TABLE tournees ADD COLUMN IF NOT EXISTS region_id INT REFERENCES regions(id);
 ALTER TABLE tournees ADD COLUMN IF NOT EXISTS cadeaux JSONB NOT NULL DEFAULT '[]';
-ALTER TABLE tournees ADD COLUMN IF NOT EXISTS active BOOLEAN DEFAULT true;
+ALTER TABLE tournees ADD COLUMN IF NOT EXISTS statut VARCHAR(20) DEFAULT 'active';
 ALTER TABLE tournees ALTER COLUMN region DROP NOT NULL;
 ALTER TABLE tournees ALTER COLUMN date_fin DROP NOT NULL;
+ALTER TABLE tournees DROP CONSTRAINT IF EXISTS tournees_statut_check;
+ALTER TABLE tournees ADD CONSTRAINT tournees_statut_check CHECK (statut IN ('active', 'en_pause', 'termine'));
 ALTER TABLE tournee_sous_regions ADD COLUMN IF NOT EXISTS date_debut DATE;
 ALTER TABLE tournee_sous_regions ADD COLUMN IF NOT EXISTS date_fin DATE;
 
