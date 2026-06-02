@@ -36,6 +36,7 @@
             </div>
             <select class="form-control" id="difficulteFilter" onchange="filterTable()" style="max-width:180px;">
               <option value="">Toutes les difficultés</option>
+              <option value="100%">🤍 100% (Ultra Facile)</option>
               <option value="75%">🟢 75% (Facile)</option>
               <option value="50%">🟡 50% (Moyen)</option>
               <option value="25%">🟠 25% (Difficile)</option>
@@ -62,6 +63,7 @@
       <div class="form-group">
         <label class="form-label">Niveau de difficulté *</label>
         <select id="fDifficulte" class="form-control">
+          <option value="100%">🤍 100% — Niveau 0 (Ultra Facile)</option>
           <option value="75%">🟢 75% — Niveau 1 (Facile)</option>
           <option value="50%">🟡 50% — Niveau 2 (Moyen)</option>
           <option value="25%">🟠 25% — Niveau 3 (Difficile)</option>
@@ -116,6 +118,7 @@ async function loadPage() {
 }
 
 const diffConfig = {
+  '100%': { color: '#9B59B6', bg: 'rgba(155,89,182,0.1)', label: 'Niveau 0 — Ultra Facile', icon: '🤍' },
   '75%': { color: '#27AE60', bg: 'rgba(39,174,96,0.1)', label: 'Niveau 1 — Facile', icon: '🟢' },
   '50%': { color: '#F39C12', bg: 'rgba(243,156,18,0.1)', label: 'Niveau 2 — Moyen', icon: '🟡' },
   '25%': { color: '#E67E22', bg: 'rgba(230,126,34,0.1)', label: 'Niveau 3 — Difficile', icon: '🟠' },

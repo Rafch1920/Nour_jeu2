@@ -20,10 +20,11 @@ const GameEngine = {
   },
 
   LEVELS: [
-    { num:1, difficulte:'75%', label:'Niveau 1',  icon:'🟢', color:'#27AE60', bg:'rgba(39,174,96,0.12)',   gift:'Type 1',   nextLabel:'Niveau 2 — 50%' },
-    { num:2, difficulte:'50%', label:'Niveau 2',  icon:'🟡', color:'#F39C12', bg:'rgba(243,156,18,0.12)', gift:'Type 2',   nextLabel:'Niveau 3 — 25%' },
-    { num:3, difficulte:'25%', label:'Niveau 3',  icon:'🟠', color:'#E67E22', bg:'rgba(230,126,34,0.12)', gift:'Type 3',   nextLabel:'Super Lot — 1%' },
-    { num:4, difficulte:'1%',  label:'Super Lot', icon:'🔴', color:'#E74C3C', bg:'rgba(231,76,60,0.12)',  gift:'Super Lot', nextLabel:null },
+    { num:0, difficulte:'100%', label:'Niveau 0', icon:'🤍', color:'#9B59B6', bg:'rgba(155,89,182,0.12)', gift:null,       nextLabel:'Niveau 1 — 75%' },
+    { num:1, difficulte:'75%',  label:'Niveau 1', icon:'🟢', color:'#27AE60', bg:'rgba(39,174,96,0.12)',   gift:'Type 1',   nextLabel:'Niveau 2 — 50%' },
+    { num:2, difficulte:'50%',  label:'Niveau 2', icon:'🟡', color:'#F39C12', bg:'rgba(243,156,18,0.12)', gift:'Type 2',   nextLabel:'Niveau 3 — 25%' },
+    { num:3, difficulte:'25%',  label:'Niveau 3', icon:'🟠', color:'#E67E22', bg:'rgba(230,126,34,0.12)', gift:'Type 3',   nextLabel:'Super Lot — 1%' },
+    { num:4, difficulte:'1%',   label:'Super Lot',icon:'🔴', color:'#E74C3C', bg:'rgba(231,76,60,0.12)',  gift:'Super Lot', nextLabel:null },
   ],
 
   // ── Init : remplir le select Tournées ─────────────────────
@@ -288,7 +289,7 @@ const GameEngine = {
     }
 
     // Reset game state
-    this.state.level           = 1;
+    this.state.level           = 0;
     this.state.usedQuestionIds = [];
     this.state.questionsData   = [];
     this.state.answerWords     = [];
@@ -306,7 +307,7 @@ const GameEngine = {
 
   // ── Charger une question ──────────────────────────────────
   async _loadQuestion() {
-    const lvl = this.LEVELS[this.state.level - 1];
+    const lvl = this.LEVELS[this.state.level];
     this._updateLevelDots();
 
     // Reset bouton valider
@@ -463,9 +464,9 @@ const GameEngine = {
 
     const isCorrect =
       answer.length === correct.length &&
-      answer.every((w, i) => w === correct[i]);
+      correct.every(w => answer.includes(w));
 
-    const lvl = this.LEVELS[this.state.level - 1];
+    const lvl = this.LEVELS[this.state.level];
 
     document.getElementById('validateBtn').disabled = true;
 
@@ -504,12 +505,18 @@ const GameEngine = {
       }
       return;
     }
+    // Niveau 0 — pas de cadeau, passer au niveau suivant
+    if (lvl.num === 0) {
+      this.state.level++;
+      await this._loadQuestion();
+      return;
+    }
     this._showGiftModal(lvl);
   },
 
   _showGiftModal(lvl) {
     const stock   = this.state.stock;
-    const nextLvl = this.LEVELS[lvl.num];
+    const nextLvl = this.LEVELS[lvl.num + 1];
     const catIndex = lvl.num - 1;
 
     document.getElementById('giftModalTitle').textContent = `${lvl.icon} Niveau ${lvl.num} réussi !`;
@@ -677,7 +684,7 @@ const GameEngine = {
 
   // ── Indicateur niveaux ────────────────────────────────────
   _updateLevelDots() {
-    for (let i = 1; i <= 4; i++) {
+    for (let i = 0; i <= 4; i++) {
       const dot = document.getElementById(`lvl${i}dot`);
       if (!dot) continue;
       dot.className = 'level-dot';

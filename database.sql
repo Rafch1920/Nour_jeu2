@@ -81,7 +81,7 @@ CREATE TABLE IF NOT EXISTS agents (
 -- 7. Questions
 CREATE TABLE IF NOT EXISTS questions (
     id SERIAL PRIMARY KEY,
-    difficulte VARCHAR(10) CHECK (difficulte IN ('75%', '50%', '25%', '1%')),
+    difficulte VARCHAR(10) CHECK (difficulte IN ('100%', '75%', '50%', '25%', '1%')),
     enonce TEXT NOT NULL,
     blocs_corrects TEXT[] NOT NULL,
     blocs_pieges TEXT[] NOT NULL,

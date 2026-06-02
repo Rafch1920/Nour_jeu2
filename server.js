@@ -412,7 +412,7 @@ app.post('/api/game/submit', requireAuth, async (req, res) => {
       if (tournee) {
         if (cadeau_item && tournee.cadeaux?.length) {
           // Nouveau format flexible : décrémenter dans cadeaux[]
-          const catIndex = niveau - 1; // niveau 1 → catégorie 0
+          const catIndex = niveau > 0 ? niveau - 1 : -1; // niveau 1 → catégorie 0
           if (tournee.cadeaux[catIndex]) {
             const items = tournee.cadeaux[catIndex].items || [];
             const itemIndex = items.findIndex(i => i.nom === cadeau_item);
