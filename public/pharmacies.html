@@ -250,10 +250,11 @@ L.Control.Geocoder = L.Control.extend({
         const first = list.querySelector('.geo-suggestion');
         if (first) { moveMarker(parseFloat(first.dataset.lat), parseFloat(first.dataset.lng), input.value); }
       }
+      if (e.key === 'Escape') hide();
     });
 
     document.addEventListener('click', e => { if (!container.contains(e.target)) hide(); });
-    input.addEventListener('blur', () => setTimeout(hide, 200));
+    L.DomEvent.on(list, 'wheel mousewheel DOMMouseScroll', L.DomEvent.stopPropagation);
     L.DomEvent.disableClickPropagation(container);
     return container;
   }
