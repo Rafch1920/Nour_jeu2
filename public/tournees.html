@@ -336,8 +336,12 @@ function filterTable() {
 // ── Region management ──────────────────────────────────────
 function populateRegionSelect(selectedId) {
   const sel = document.getElementById('fRegion');
+  // Utiliser les régions qui ont au moins une tournée (ou la région actuellement sélectionnée)
+  const usedRegionIds = new Set(allTournees.map(t => t.region_id).filter(Boolean));
+  if (selectedId) usedRegionIds.add(selectedId);
+  const filtered = allRegions.filter(r => usedRegionIds.has(r.id));
   sel.innerHTML = '<option value="">Choisir une région…</option>' +
-    allRegions.map(r => `<option value="${r.id}"${r.id === selectedId ? ' selected' : ''}>${r.nom}</option>`).join('');
+    filtered.map(r => `<option value="${r.id}"${r.id === selectedId ? ' selected' : ''}>${r.nom}</option>`).join('');
 }
 
 function onRegionChange() {}
@@ -670,7 +674,7 @@ function editStock(id) {
 }
 
 async function saveStock() {
-  const id = document.getElementById('stockEditId').value;
+  const id = parseInt(document.getElementById('stockEditId').value);
   const t = allTournees.find(x => x.id === id);
   if (!t) return;
 
