@@ -7,9 +7,9 @@
   <link rel="stylesheet" href="/css/main.css">
   <link rel="stylesheet" href="/css/animations.css">
   <style>
-    .agent-name-pharmacie { color: #1B8A3D; font-weight:600; }
-    .agent-name-para { color: #B91C1C; font-weight:600; }
-    .agent-name-fournisseur { color: #666; font-weight:600; }
+    .collab-type-pharmacie { color: #6FBF7A; font-weight:500; }
+    .collab-type-para { color: #E8836B; font-weight:500; }
+    .collab-type-fournisseur { color: #999; font-weight:500; }
   </style>
 </head>
 <body>
@@ -165,11 +165,11 @@ function renderTable(data) {
         <tbody>
           ${data.map(a => {
             const pharm = pharmacies.find(p => p.id === a.pharmacy_id);
-            const typeCls = pharm ? `agent-name-${pharm.type || 'pharmacie'}` : 'agent-name-fournisseur';
+            const typeCls = pharm ? `collab-type-${pharm.type || 'pharmacie'}` : 'collab-type-fournisseur';
             return `
               <tr>
-                <td><strong class="${typeCls}">${a.nom}</strong></td>
-                <td>${pharm ? pharm.nom : '<span class="text-muted">—</span>'}</td>
+                <td><strong>${a.nom}</strong></td>
+                <td><span class="${typeCls}">${pharm ? pharm.nom : '—'}</span></td>
                 <td>${a.email || '<span class="text-muted">—</span>'}</td>
                 <td>${a.telephone || '<span class="text-muted">—</span>'}</td>
                 <td>${getStatutBadge(a.statut_jeu)}</td>
