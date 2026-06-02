@@ -7,7 +7,7 @@ const GameEngine = {
   // ── État global ───────────────────────────────────────────
   state: {
     phase: 'setup',
-    level: 1,
+    level: 0,
     tournee: null,
     pharmacie: null,
     agent: null,
@@ -17,6 +17,7 @@ const GameEngine = {
     questionsData: [],
     answerWords: [],
     poolWords: [],
+    level0Attempts: 0,
   },
 
   LEVELS: [
@@ -157,7 +158,7 @@ const GameEngine = {
     btnStart.disabled = true;
     document.getElementById('agentStatutAlert').style.display = 'none';
 
-    const pharmId = selP.value;
+    const pharmId = parseInt(selP.value);
     if (!pharmId) return;
 
     const opt = selP.options[selP.selectedIndex];
@@ -291,6 +292,7 @@ const GameEngine = {
 
     // Reset game state
     this.state.level           = 0;
+    this.state.level0Attempts  = 0;
     this.state.usedQuestionIds = [];
     this.state.questionsData   = [];
     this.state.answerWords     = [];
@@ -508,6 +510,7 @@ const GameEngine = {
     }
     // Niveau 0 — pas de cadeau, passer au niveau suivant
     if (lvl.num === 0) {
+      this.state.level0Attempts = 0;
       this.state.level++;
       await this._loadQuestion();
       return;
@@ -523,24 +526,19 @@ const GameEngine = {
     document.getElementById('giftModalTitle').textContent = `${lvl.icon} Niveau ${lvl.num} réussi !`;
     document.getElementById('giftModalDesc').textContent  = 'Choisissez votre récompense ou tentez le niveau suivant.';
 
-    // Nouveau format cadeaux flexible
+    // Nouveau format cadeaux flexible — sans afficher les stocks
     const cadeaux = stock?.cadeaux;
     if (cadeaux && cadeaux.length > 0) {
       const icons = ['🎁', '🎀', '🏆', '💎'];
       const cat = cadeaux[catIndex];
-      const items = (cat?.items || []).filter(i => (i.qt_actuel || 0) > 0 || !cat);
       let html = '<div class="gift-choices">';
       if (cat && cat.items?.length > 0) {
         cat.items.forEach(item => {
-          const dispo = item.qt_actuel || 0;
           html += `
             <button class="gift-btn primary-gift" onclick="GameEngine._takeGiftItem('${cat.nom.replace(/'/g, "\\'")}', '${item.nom.replace(/'/g, "\\'")}')">
               <span class="gift-icon">${icons[catIndex] || '🎁'}</span>
               <strong>${item.nom}</strong>
               <span class="gift-label">Fin de session</span>
-              ${dispo === 0
-                ? `<span class="stock-warning">⚠️ Épuisé</span>`
-                : `<span class="gift-label" style="color:var(--success);">${dispo} dispo</span>`}
             </button>`;
         });
       }
@@ -559,10 +557,7 @@ const GameEngine = {
       return;
     }
 
-    // Ancien format (rétrocompatibilité)
-    const oldStock = stock?.stock_actuel || {};
-    const giftKey = lvl.gift === 'Super Lot' ? 'superlot' : `type${lvl.gift.replace('Type ','')}`;
-    const giftStock = oldStock[giftKey] ?? 0;
+    // Ancien format (rétrocompatibilité) — sans afficher les stocks
     const giftIcons = { 'Type 1':'🎁', 'Type 2':'🎀', 'Type 3':'🏆', 'Super Lot':'💎' };
 
     document.getElementById('giftChoices').innerHTML = `
@@ -570,9 +565,6 @@ const GameEngine = {
         <span class="gift-icon">${giftIcons[lvl.gift] || '🎁'}</span>
         <strong>Prendre ${lvl.gift}</strong>
         <span class="gift-label">Fin de session</span>
-        ${giftStock === 0
-          ? `<span class="stock-warning">⚠️ Stock épuisé — signaler</span>`
-          : `<span class="gift-label" style="color:var(--success);">${giftStock} dispo</span>`}
       </button>
       ${nextLvl ? `
       <button class="gift-btn continue-btn" onclick="GameEngine._goNextLevel()">
@@ -612,7 +604,26 @@ const GameEngine = {
       card.style.boxShadow   = '';
     }, 1800);
 
-    Toast.error(`Mauvaise réponse ! Attendu : ${correct.join(' → ')}`);
+    if (lvl.num === 0) {
+      this.state.level0Attempts++;
+      if (this.state.level0Attempts >= 3) {
+        Toast.error(`Mauvaise réponse ! La bonne réponse était : ${correct.join(' → ')}`);
+        setTimeout(() => this._endGame(false, null), 1500);
+      } else if (this.state.level0Attempts === 2) {
+        // Nouvelle question niveau 0
+        this.state.usedQuestionIds.push(this.state.currentQuestion.id);
+        this.clearAnswer();
+        setTimeout(() => this._loadQuestion(), 1200);
+      } else {
+        // Deuxième chance — même question, vider la réponse
+        Toast.info('❌ Incorrect — Essayez encore une fois !');
+        this.clearAnswer();
+        document.getElementById('validateBtn').disabled = false;
+      }
+      return;
+    }
+
+    Toast.error(`Mauvaise réponse ! La bonne réponse était : ${correct.join(' → ')}`);
     setTimeout(() => this._endGame(false, null), 1000);
   },
 

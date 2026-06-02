@@ -345,7 +345,8 @@ app.get('/api/agents', requireAuth, async (req, res) => {
   const { pharmacy_id } = req.query;
   try {
     let qs = '?order=nom';
-    if (pharmacy_id) qs += `&pharmacy_id=eq.${pharmacy_id}`;
+    const pid = parseInt(pharmacy_id);
+    if (pid) qs += `&pharmacy_id=eq.${pid}`;
     res.json(await db.select('agents', qs) || []);
   } catch (err) { res.status(500).json({ error: err.message }); }
 });
