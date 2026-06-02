@@ -207,9 +207,10 @@ async function geocode(query, map) {
       const lat = parseFloat(data[0].lat);
       const lng = parseFloat(data[0].lon);
       map.setView([lat, lng], 15);
-      // Utiliser un marqueur global de recherche (un seul à la fois)
-      if (window._geocodeMarker) { window._geocodeMarker.setLatLng([lat, lng]); }
-      else { window._geocodeMarker = L.marker([lat, lng]).addTo(map); }
+      // Marqueur de recherche propre à chaque carte
+      const key = map === modalMap ? '_geoModal' : '_geoSide';
+      if (window[key]) { window[key].setLatLng([lat, lng]); }
+      else { window[key] = L.marker([lat, lng]).addTo(map); }
       if (map === modalMap && modalMarker) modalMarker.setLatLng([lat, lng]);
     }
   } catch (err) { /* silencieux */ }
@@ -328,7 +329,6 @@ function getMarkerRadius(p) {
 function initSideMap() {
   if (sideMap) return;
   sideMap = L.map('sideMap', { zoomControl: true }).setView([34.0, 9.5], 6);
-  sideMap.on('tileerror', e => { if (e.tile) e.tile.style.display = 'none'; });
   setupMapControls(sideMap, true, 'OSM');
 }
 
@@ -387,8 +387,6 @@ function initModalMap(lat, lng) {
   const defaultLng = lng || 10.1815;
 
   modalMap = L.map('modalMap', { zoomControl: true }).setView([defaultLat, defaultLng], 13);
-  modalMap.on('tileerror', e => { if (e.tile) e.tile.style.display = 'none'; });
-  BASEMAPS.OSM.addTo(modalMap);
   setupMapControls(modalMap, true, 'OSM');
 
   modalMarker = L.marker([defaultLat, defaultLng], { draggable: true }).addTo(modalMap);
@@ -485,6 +483,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const modal = document.getElementById('pharmacieModal');
     if (!modal || !modal.classList.contains('open')) {
       if (modalMap) { modalMap.remove(); modalMap = null; modalMarker = null; }
+      window._geoModal = null;
     }
   });
   const modal = document.getElementById('pharmacieModal');
