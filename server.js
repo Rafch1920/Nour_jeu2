@@ -3,7 +3,8 @@ const express = require('express');
 const cors    = require('cors');
 const path    = require('path');
 const https   = require('https');
-const { Pool } = require('pg');
+let Pool;
+try { Pool = require('pg').Pool; } catch { /* pg optional — migration only */ }
 
 const app  = express();
 const PORT = process.env.PORT || 3000;
@@ -472,7 +473,7 @@ app.get('/api/stock/:tournee_id', requireAuth, async (req, res) => {
 
 // ── MIGRATION ─────────────────────────────────────────────────
 async function runMigration() {
-  if (!process.env.DATABASE_URL) return;
+  if (!Pool || !process.env.DATABASE_URL) return;
   const sql = `ALTER TABLE questions DROP CONSTRAINT IF EXISTS questions_difficulte_check;
 ALTER TABLE questions ADD CONSTRAINT questions_difficulte_check CHECK (difficulte IN ('100%', '75%', '50%', '25%', '1%'));`;
   try {
@@ -485,6 +486,7 @@ ALTER TABLE questions ADD CONSTRAINT questions_difficulte_check CHECK (difficult
 }
 
 app.post('/api/migrate', requireAuth, async (req, res) => {
+  if (!Pool) return res.status(500).json({ error: 'pg module not installed — run npm install' });
   const sql = `ALTER TABLE questions DROP CONSTRAINT IF EXISTS questions_difficulte_check;
 ALTER TABLE questions ADD CONSTRAINT questions_difficulte_check CHECK (difficulte IN ('100%', '75%', '50%', '25%', '1%'));`;
   try {
