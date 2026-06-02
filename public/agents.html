@@ -188,7 +188,8 @@ function openCreateModal() {
   document.getElementById('editId').value = '';
   document.getElementById('modalTitle').textContent = 'Nouvel Agent';
   ['fNom','fEmail','fTel'].forEach(id => document.getElementById(id).value = '');
-  document.getElementById('fPharmacy').value = '';
+  const params = new URLSearchParams(window.location.search);
+  document.getElementById('fPharmacy').value = params.get('pharmacy_id') || '';
   document.getElementById('fStatut').value = 'Non Joué';
   Modal.open('agentModal');
 }

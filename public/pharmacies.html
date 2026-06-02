@@ -28,9 +28,28 @@
     .geo-suggestion:hover { background: #f5f5f5; }
     .geo-suggestion:last-child { border-bottom: none; }
     .search-bar .form-control { font-size: 0.82rem; padding: 8px 12px; }
-    .agent-row { display:flex;gap:8px;align-items:center;margin-bottom:8px; }
-    .agent-row .form-control { flex:1;min-width:0; }
+    .agents-inline-wrap { border-top:1px solid var(--border); padding-top:16px; margin-top:8px; }
+    .agents-inline-label { font-size:0.9rem; font-weight:600; margin-bottom:12px; display:flex; align-items:center; gap:8px; }
+    .agents-inline-label span { font-weight:400; color:var(--text-muted); font-size:0.78rem; }
+    .agent-row {
+      display:flex; gap:8px; align-items:center;
+      background:var(--bg); border-radius:var(--radius-sm);
+      padding:10px 12px; margin-bottom:8px;
+      transition:var(--transition);
+      border:1px solid var(--border);
+    }
+    .agent-row:hover { border-color:var(--primary-light); box-shadow:var(--shadow-sm); }
+    .agent-row .form-control { flex:1; min-width:0; background:white; font-size:0.82rem; padding:7px 10px; border:1px solid var(--border); border-radius:6px; outline:none; transition:var(--transition); }
+    .agent-row .form-control:focus { border-color:var(--primary); box-shadow:0 0 0 3px rgba(227,122,90,0.12); }
     .agent-row .form-control:first-child { flex:1.5; }
+    .agent-row .btn-sm-icon { flex-shrink:0; }
+    .btn-add-agent {
+      display:inline-flex; align-items:center; gap:6px;
+      padding:8px 16px; font-size:0.82rem; font-weight:500;
+      background:transparent; color:var(--primary); border:1px dashed var(--primary-light);
+      border-radius:var(--radius-sm); cursor:pointer; transition:var(--transition);
+    }
+    .btn-add-agent:hover { background:rgba(227,122,90,0.06); border-color:var(--primary); }
     @media (max-width: 900px) {
       .page-body-split { flex-direction: column; }
       .page-body-split .col-right { flex: unset; width: 100%; position: static; }
@@ -168,10 +187,10 @@
       </div>
 
       <!-- Agents inline -->
-      <div class="form-group" style="border-top:1px solid var(--border);padding-top:16px;margin-top:8px;">
-        <label class="form-label">Agents <span class="text-muted" style="font-weight:400;">(rattachés à ce collaborateur)</span></label>
+      <div class="agents-inline-wrap">
+        <div class="agents-inline-label">👤 Agents <span>rattachés à ce collaborateur</span></div>
         <div id="agentsInlineContainer"></div>
-        <button class="btn-add-sm" onclick="addAgentRow()" style="margin-top:8px;">+ Ajouter un agent</button>
+        <button class="btn-add-agent" onclick="addAgentRow()">+ Ajouter un agent</button>
       </div>
     </div>
     <div class="modal-footer">
@@ -552,10 +571,10 @@ function renderAgentRows() {
   const container = document.getElementById('agentsInlineContainer');
   container.innerHTML = agentsState.map((a, i) => `
     <div class="agent-row">
-      <input type="text" class="form-control" placeholder="Nom *" value="${a.nom}" oninput="agentsState[${i}].nom=this.value">
-      <input type="tel" class="form-control" placeholder="Téléphone" value="${a.telephone||''}" oninput="agentsState[${i}].telephone=this.value">
-      <input type="email" class="form-control" placeholder="Email" value="${a.email||''}" oninput="agentsState[${i}].email=this.value">
-      <button class="btn-sm-icon" onclick="removeAgent(${i})">✕</button>
+      <input type="text" class="form-control" placeholder="Nom complet *" value="${a.nom}" oninput="agentsState[${i}].nom=this.value">
+      <input type="tel" class="form-control" placeholder="📞 Téléphone" value="${a.telephone||''}" oninput="agentsState[${i}].telephone=this.value">
+      <input type="email" class="form-control" placeholder="✉️ Email" value="${a.email||''}" oninput="agentsState[${i}].email=this.value">
+      <button class="btn-sm-icon" title="Supprimer" onclick="removeAgent(${i})">✕</button>
     </div>
   `).join('');
 }
