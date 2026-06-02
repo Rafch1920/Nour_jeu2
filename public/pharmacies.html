@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="referrer" content="origin">
   <title>Collaborateurs — Avène</title>
   <link rel="stylesheet" href="/css/main.css">
   <link rel="stylesheet" href="/css/animations.css">
@@ -24,6 +25,9 @@
     .map-search-control:focus { border-color: var(--primary); }
     .leaflet-control-layers { font-family: 'Poppins', sans-serif; font-size: 0.8rem; }
     .leaflet-tile-pane img.leaflet-tile-loaded { image-rendering: auto; }
+    .geo-suggestion:hover { background: #f5f5f5; }
+    .geo-suggestion:last-child { border-bottom: none; }
+    .search-bar .form-control { font-size: 0.82rem; padding: 8px 12px; }
     @media (max-width: 900px) {
       .page-body-split { flex-direction: column; }
       .page-body-split .col-right { flex: unset; width: 100%; position: static; }
@@ -71,19 +75,27 @@
       <div class="col-left">
         <div class="card mb-4">
           <div class="card-body">
-            <div class="search-bar">
-              <div class="search-input-wrap" style="flex:2">
+            <div class="search-bar" style="flex-wrap:wrap;">
+              <div class="search-input-wrap" style="flex:1;min-width:160px;">
                 <span class="search-icon">🔍</span>
-                <input type="text" placeholder="Rechercher un collaborateur…" id="searchInput" oninput="filterTable()">
+                <input type="text" placeholder="Rechercher un collaborateur…" id="searchInput" oninput="applyFilters()">
               </div>
-              <select class="form-control" id="tourneeFilter" onchange="filterTable()" style="max-width:200px;">
-                <option value="">Toutes les tournées</option>
+              <select class="form-control" id="regionFilter" onchange="onRegionFilter()" style="max-width:160px;">
+                <option value="">Toutes régions</option>
               </select>
-              <select class="form-control" id="typeFilter" onchange="filterTable()" style="max-width:160px;">
+              <select class="form-control" id="subregionFilter" onchange="applyFilters()" style="max-width:160px;">
+                <option value="">Toutes sous-régions</option>
+              </select>
+              <select class="form-control" id="typeFilter" onchange="applyFilters()" style="max-width:140px;">
                 <option value="">Tous types</option>
-                <option value="pharmacie">Pharmacie</option>
-                <option value="para">Para</option>
-                <option value="fournisseur">Fournisseur</option>
+                <option value="pharmacie">💊 Pharmacie</option>
+                <option value="para">🧴 Para</option>
+                <option value="fournisseur">📦 Fournisseur</option>
+              </select>
+              <select class="form-control" id="visiteFilter" onchange="applyFilters()" style="max-width:140px;">
+                <option value="">Tous statuts</option>
+                <option value="visitee">✅ Visitée</option>
+                <option value="en_attente">⏳ En attente</option>
               </select>
             </div>
           </div>
@@ -184,37 +196,68 @@ L.Control.Geocoder = L.Control.extend({
   onAdd(map) {
     const container = L.DomUtil.create('div', 'leaflet-bar');
     container.style.padding = '2px';
-    container.innerHTML = '<input type="text" class="map-search-control" placeholder="🔍 Chercher un lieu…">';
+    container.style.position = 'relative';
+    container.innerHTML = `
+      <input type="text" class="map-search-control" placeholder="🔍 Chercher un lieu…" autocomplete="off">
+      <div class="geo-suggestions" style="display:none;position:absolute;top:100%;left:0;right:0;background:white;border-radius:0 0 8px 8px;box-shadow:0 4px 12px rgba(0,0,0,0.15);max-height:200px;overflow-y:auto;z-index:1000;"></div>
+    `;
     const input = container.querySelector('input');
+    const list = container.querySelector('.geo-suggestions');
     let timeout;
+
+    function hide() { list.style.display = 'none'; }
+    function moveMarker(lat, lng, label) {
+      hide();
+      map.setView([lat, lng], 15);
+      const key = map === modalMap ? '_geoModal' : '_geoSide';
+      if (window[key]) window[key].setLatLng([lat, lng]);
+      else window[key] = L.marker([lat, lng]).addTo(map);
+      if (map === modalMap && modalMarker) modalMarker.setLatLng([lat, lng]);
+      input.value = label;
+    }
+
     input.addEventListener('input', () => {
       clearTimeout(timeout);
-      timeout = setTimeout(() => geocode(input.value, map), 400);
+      const v = input.value.trim();
+      if (v.length < 3) { hide(); return; }
+      timeout = setTimeout(async () => {
+        try {
+          const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(v)}&limit=5&countrycodes=tn&dedupe=1`);
+          const data = await res.json();
+          if (!data || !data.length) { hide(); return; }
+          list.innerHTML = data.map(d => {
+            const cls = d.type === 'city' || d.type === 'town' ? 'geo-city' : d.type === 'village' ? 'geo-village' : 'geo-place';
+            return `<div class="geo-suggestion" data-lat="${d.lat}" data-lng="${d.lon}" style="padding:6px 10px;cursor:pointer;font-size:0.82rem;border-bottom:1px solid #f0f0f0;display:flex;align-items:center;gap:6px;">
+              <span style="opacity:0.5">${d.type === 'city' || d.type === 'town' ? '🏙️' : d.type === 'village' ? '🏘️' : '📍'}</span>
+              <span><strong>${d.display_name.split(',')[0]}</strong><span style="color:#888;margin-left:4px;font-size:0.75rem;">${d.display_name.split(',').slice(1,3).join(',')}</span></span>
+            </div>`;
+          }).join('');
+          list.style.display = 'block';
+        } catch (e) { hide(); }
+      }, 350);
     });
-    input.addEventListener('keydown', e => { if (e.key === 'Enter') { clearTimeout(timeout); geocode(input.value, map); } });
+
+    list.addEventListener('click', e => {
+      const item = e.target.closest('.geo-suggestion');
+      if (!item) return;
+      moveMarker(parseFloat(item.dataset.lat), parseFloat(item.dataset.lng), input.value);
+    });
+
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Enter') {
+        clearTimeout(timeout);
+        const first = list.querySelector('.geo-suggestion');
+        if (first) { moveMarker(parseFloat(first.dataset.lat), parseFloat(first.dataset.lng), input.value); }
+      }
+    });
+
+    document.addEventListener('click', e => { if (!container.contains(e.target)) hide(); });
+    input.addEventListener('blur', () => setTimeout(hide, 200));
     L.DomEvent.disableClickPropagation(container);
     return container;
   }
 });
 L.control.geocoder = opts => new L.Control.Geocoder(opts);
-
-async function geocode(query, map) {
-  if (!query || query.length < 3) return;
-  try {
-    const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=1&countrycodes=tn`);
-    const data = await res.json();
-    if (data && data[0]) {
-      const lat = parseFloat(data[0].lat);
-      const lng = parseFloat(data[0].lon);
-      map.setView([lat, lng], 15);
-      // Marqueur de recherche propre à chaque carte
-      const key = map === modalMap ? '_geoModal' : '_geoSide';
-      if (window[key]) { window[key].setLatLng([lat, lng]); }
-      else { window[key] = L.marker([lat, lng]).addTo(map); }
-      if (map === modalMap && modalMarker) modalMarker.setLatLng([lat, lng]);
-    }
-  } catch (err) { /* silencieux */ }
-}
 
 // ── Helper : ajouter fonds de carte + recherche à une carte ──
 function setupMapControls(map, withSearch, defaultBasemap) {
@@ -242,17 +285,35 @@ async function loadPage() {
 }
 
 function populateTourneeSelects() {
-  const opts = tournees.map(t => `<option value="${t.id}">${t.region_nom || t.region}</option>`).join('');
-  document.getElementById('tourneeFilter').innerHTML = '<option value="">Toutes les tournées</option>' + opts;
-  document.getElementById('fTournee').innerHTML = '<option value="">Sélectionner une tournée</option>' + opts;
+  document.getElementById('fTournee').innerHTML = '<option value="">Sélectionner une tournée</option>' +
+    tournees.map(t => `<option value="${t.id}">${t.region_nom || t.region}</option>`).join('');
+  // Filtre région : régions uniques
+  const seen = {};
+  const regionOpts = tournees.filter(t => { if (seen[t.region_nom || t.region]) return false; seen[t.region_nom || t.region] = true; return true; })
+    .map(t => `<option value="${t.region_id}">${t.region_nom || t.region}</option>`).join('');
+  document.getElementById('regionFilter').innerHTML = '<option value="">Toutes régions</option>' + regionOpts;
+}
+
+function onRegionFilter() {
+  const rid = document.getElementById('regionFilter').value;
+  const srSel = document.getElementById('subregionFilter');
+  // Populate sous-régions
+  if (!rid) {
+    srSel.innerHTML = '<option value="">Toutes sous-régions</option>';
+  } else {
+    const subs = new Set();
+    tournees.filter(t => String(t.region_id) === rid).forEach(t => (t.sous_regions || []).forEach(s => subs.add(s.nom)));
+    srSel.innerHTML = '<option value="">Toutes sous-régions</option>' +
+      [...subs].map(s => `<option value="${s}">${s}</option>`).join('');
+  }
+  applyFilters();
 }
 
 // ── Load / Render ──────────────────────────────────────────
 async function loadPharmacies() {
   try {
     allData = await API.get('/api/pharmacies') || [];
-    renderTable(allData);
-    updateSideMap(allData);
+    applyFilters();
   } catch (err) { Toast.error('Erreur: ' + err.message); }
 }
 
@@ -298,16 +359,27 @@ function renderTable(data) {
   if (!Auth.isAdmin()) document.querySelectorAll('[data-admin-only]').forEach(el => el.remove());
 }
 
-function filterTable() {
+function applyFilters() {
   const q = document.getElementById('searchInput').value.toLowerCase();
-  const tid = document.getElementById('tourneeFilter').value;
+  const rid = document.getElementById('regionFilter').value;
+  const sr = document.getElementById('subregionFilter').value;
   const type = document.getElementById('typeFilter').value;
+  const visite = document.getElementById('visiteFilter').value;
   const filtered = allData.filter(p => {
-    return (!q || p.nom.toLowerCase().includes(q)) &&
-           (!tid || String(p.tournee_id) === tid) &&
-           (!type || p.type === type);
+    if (q && !p.nom.toLowerCase().includes(q)) return false;
+    if (type && p.type !== type) return false;
+    if (visite === 'visitee' && !p.est_visitee) return false;
+    if (visite === 'en_attente' && p.est_visitee) return false;
+    if (rid || sr) {
+      const t = tournees.find(tn => tn.id === p.tournee_id);
+      if (!t) return false;
+      if (rid && String(t.region_id) !== rid) return false;
+      if (sr && !(t.sous_regions || []).some(s => s.nom === sr)) return false;
+    }
+    return true;
   });
   renderTable(filtered);
+  updateSideMap(filtered);
 }
 
 // ── Side Map (right panel) ──────────────────────────────────
@@ -329,12 +401,11 @@ function getMarkerRadius(p) {
 function initSideMap() {
   if (sideMap) return;
   sideMap = L.map('sideMap', { zoomControl: true }).setView([34.0, 9.5], 6);
-  setupMapControls(sideMap, true, 'OSM');
+  setupMapControls(sideMap, true, 'Light');
 }
 
 function updateSideMap(data) {
   if (!sideMap) return;
-  // Nettoyer les marqueurs précédents
   sideMarkers.forEach(m => sideMap.removeLayer(m));
   sideMarkers = [];
 
@@ -372,6 +443,8 @@ function updateSideMap(data) {
 
   if (bounds.length > 0) {
     sideMap.fitBounds(bounds, { padding: [40, 40] });
+  } else {
+    sideMap.setView([34.0, 9.5], 6);
   }
 }
 
@@ -387,7 +460,7 @@ function initModalMap(lat, lng) {
   const defaultLng = lng || 10.1815;
 
   modalMap = L.map('modalMap', { zoomControl: true }).setView([defaultLat, defaultLng], 13);
-  setupMapControls(modalMap, true, 'OSM');
+  setupMapControls(modalMap, true, 'Light');
 
   modalMarker = L.marker([defaultLat, defaultLng], { draggable: true }).addTo(modalMap);
 
