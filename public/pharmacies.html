@@ -97,6 +97,7 @@
                 <option value="visitee">✅ Visitée</option>
                 <option value="en_attente">⏳ En attente</option>
               </select>
+              <button class="btn btn-sm btn-outline" onclick="clearFilters()" title="Réinitialiser tous les filtres" style="white-space:nowrap;">✕ Sans filtres</button>
             </div>
           </div>
         </div>
@@ -309,6 +310,15 @@ function onRegionFilter() {
   applyFilters();
 }
 
+function clearFilters() {
+  document.getElementById('searchInput').value = '';
+  document.getElementById('regionFilter').value = '';
+  document.getElementById('subregionFilter').innerHTML = '<option value="">Toutes sous-régions</option>';
+  document.getElementById('typeFilter').value = '';
+  document.getElementById('visiteFilter').value = '';
+  applyFilters();
+}
+
 // ── Load / Render ──────────────────────────────────────────
 async function loadPharmacies() {
   try {
@@ -401,7 +411,7 @@ function getMarkerRadius(p) {
 function initSideMap() {
   if (sideMap) return;
   sideMap = L.map('sideMap', { zoomControl: true }).setView([34.0, 9.5], 6);
-  setupMapControls(sideMap, true, 'Light');
+  setupMapControls(sideMap, true, 'OSM');
 }
 
 function updateSideMap(data) {
@@ -460,7 +470,7 @@ function initModalMap(lat, lng) {
   const defaultLng = lng || 10.1815;
 
   modalMap = L.map('modalMap', { zoomControl: true }).setView([defaultLat, defaultLng], 13);
-  setupMapControls(modalMap, true, 'Light');
+  setupMapControls(modalMap, true, 'OSM');
 
   modalMarker = L.marker([defaultLat, defaultLng], { draggable: true }).addTo(modalMap);
 
