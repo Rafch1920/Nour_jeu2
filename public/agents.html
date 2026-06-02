@@ -21,7 +21,7 @@
       <div>
         <button class="hamburger" onclick="toggleSidebar()"><span></span><span></span><span></span></button>
         <div class="page-title">Agents</div>
-        <div class="page-subtitle">Gestion des agents par pharmacie</div>
+        <div class="page-subtitle">Gestion des agents par collaborateur</div>
       </div>
       <button class="btn btn-primary" onclick="openCreateModal()">+ Nouvel Agent</button>
     </header>
@@ -35,7 +35,7 @@
               <input type="text" placeholder="Rechercher un agent…" id="searchInput" oninput="filterTable()">
             </div>
             <select class="form-control" id="pharmacyFilter" onchange="filterTable()" style="max-width:220px;">
-              <option value="">Toutes les pharmacies</option>
+              <option value="">Tous les collaborateurs</option>
             </select>
             <select class="form-control" id="statutFilter" onchange="filterTable()" style="max-width:180px;">
               <option value="">Tous statuts</option>
@@ -65,7 +65,7 @@
     <div class="modal-body">
       <input type="hidden" id="editId">
       <div class="form-group">
-        <label class="form-label">Pharmacie *</label>
+        <label class="form-label">Collaborateur *</label>
         <select id="fPharmacy" class="form-control"></select>
       </div>
       <div class="form-group">
@@ -124,7 +124,7 @@ async function loadPage() {
 function populatePharmacySelect() {
   const opts = pharmacies.map(p => `<option value="${p.id}">${p.nom}</option>`).join('');
   document.getElementById('pharmacyFilter').innerHTML = '<option value="">Toutes les pharmacies</option>' + opts;
-  document.getElementById('fPharmacy').innerHTML = '<option value="">Sélectionner une pharmacie</option>' + opts;
+  document.getElementById('fPharmacy').innerHTML = '          <option value="">Sélectionner un collaborateur</option>' + opts;
 }
 
 function getStatutBadge(statut) {
@@ -150,13 +150,13 @@ function filterTable() {
 function renderTable(data) {
   if (!data.length) {
     document.getElementById('tableContainer').innerHTML = `
-      <div class="empty-state"><div class="empty-state-icon">👤</div><h4>Aucun agent</h4><p>Ajoutez des agents aux pharmacies</p></div>`;
+      <div class="empty-state"><div class="empty-state-icon">👤</div><h4>Aucun agent</h4><p>Ajoutez des agents aux collaborateurs</p></div>`;
     return;
   }
   document.getElementById('tableContainer').innerHTML = `
     <div class="table-wrapper">
       <table class="table">
-        <thead><tr><th>Nom</th><th>Pharmacie</th><th>Email</th><th>Téléphone</th><th>Statut Jeu</th><th>Actions</th></tr></thead>
+        <thead><tr><th>Nom</th><th>Collaborateur</th><th>Email</th><th>Téléphone</th><th>Statut Jeu</th><th>Actions</th></tr></thead>
         <tbody>
           ${data.map(a => {
             const pharm = pharmacies.find(p => p.id === a.pharmacy_id);
