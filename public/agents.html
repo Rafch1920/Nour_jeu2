@@ -7,9 +7,10 @@
   <link rel="stylesheet" href="/css/main.css">
   <link rel="stylesheet" href="/css/animations.css">
   <style>
-    .collab-type-pharmacie { color: #6FBF7A; font-weight:500; }
-    .collab-type-para { color: #E8836B; font-weight:500; }
-    .collab-type-fournisseur { color: #999; font-weight:500; }
+    .collab-dash { font-weight:700; margin-right:4px; }
+    .collab-dash.pharmacie { color: #6FBF7A; }
+    .collab-dash.para { color: #E8836B; }
+    .collab-dash.fournisseur { color: #bbb; }
   </style>
 </head>
 <body>
@@ -165,11 +166,11 @@ function renderTable(data) {
         <tbody>
           ${data.map(a => {
             const pharm = pharmacies.find(p => p.id === a.pharmacy_id);
-            const typeCls = pharm ? `collab-type-${pharm.type || 'pharmacie'}` : 'collab-type-fournisseur';
+            const typeDash = pharm ? pharm.type || 'pharmacie' : 'fournisseur';
             return `
               <tr>
                 <td><strong>${a.nom}</strong></td>
-                <td><span class="${typeCls}">${pharm ? pharm.nom : '—'}</span></td>
+                <td><span class="collab-dash ${typeDash}">—</span>${pharm ? pharm.nom : '<span class="text-muted">—</span>'}</td>
                 <td>${a.email || '<span class="text-muted">—</span>'}</td>
                 <td>${a.telephone || '<span class="text-muted">—</span>'}</td>
                 <td>${getStatutBadge(a.statut_jeu)}</td>
