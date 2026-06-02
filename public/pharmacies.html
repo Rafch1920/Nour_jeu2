@@ -206,9 +206,15 @@ L.Control.Geocoder = L.Control.extend({
     const list = container.querySelector('.geo-suggestions');
     let timeout;
 
-    function hide() { list.style.display = 'none'; }
+    function hide(keepPin) {
+      list.style.display = 'none';
+      if (!keepPin) {
+        const key = map === modalMap ? '_geoModal' : '_geoSide';
+        if (window[key]) { map.removeLayer(window[key]); window[key] = null; }
+      }
+    }
     function moveMarker(lat, lng, label) {
-      hide();
+      hide(true);
       map.setView([lat, lng], 15);
       const key = map === modalMap ? '_geoModal' : '_geoSide';
       if (window[key]) window[key].setLatLng([lat, lng]);
