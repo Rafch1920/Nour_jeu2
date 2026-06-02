@@ -6,6 +6,11 @@
   <title>Agents — Avène</title>
   <link rel="stylesheet" href="/css/main.css">
   <link rel="stylesheet" href="/css/animations.css">
+  <style>
+    .agent-name-pharmacie { color: #1B8A3D; font-weight:600; }
+    .agent-name-para { color: #B91C1C; font-weight:600; }
+    .agent-name-fournisseur { color: #666; font-weight:600; }
+  </style>
 </head>
 <body>
 <div class="app-layout">
@@ -160,9 +165,10 @@ function renderTable(data) {
         <tbody>
           ${data.map(a => {
             const pharm = pharmacies.find(p => p.id === a.pharmacy_id);
+            const typeCls = pharm ? `agent-name-${pharm.type || 'pharmacie'}` : 'agent-name-fournisseur';
             return `
               <tr>
-                <td><strong>${a.nom}</strong></td>
+                <td><strong class="${typeCls}">${a.nom}</strong></td>
                 <td>${pharm ? pharm.nom : '<span class="text-muted">—</span>'}</td>
                 <td>${a.email || '<span class="text-muted">—</span>'}</td>
                 <td>${a.telephone || '<span class="text-muted">—</span>'}</td>
