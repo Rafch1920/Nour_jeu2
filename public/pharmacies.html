@@ -3,9 +3,25 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Pharmacies — Avène</title>
+  <title>Collaborateurs — Avène</title>
   <link rel="stylesheet" href="/css/main.css">
   <link rel="stylesheet" href="/css/animations.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <style>
+    .page-body-split { display: flex; gap: 24px; align-items: flex-start; }
+    .page-body-split .col-left { flex: 1; min-width: 0; }
+    .page-body-split .col-right { flex: 0 0 420px; position: sticky; top: 24px; }
+    #sideMap { height: calc(100vh - 180px); min-height: 500px; border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow-sm); }
+    #modalMap { height: 280px; border-radius: var(--radius-sm); overflow: hidden; border: 1px solid var(--border); }
+    .leaflet-container { font-family: 'Poppins', sans-serif; }
+    .collab-popup .popup-nom { font-weight: 600; font-size: 0.9rem; }
+    .collab-popup .popup-detail { font-size: 0.8rem; color: var(--text-muted); }
+    @media (max-width: 900px) {
+      .page-body-split { flex-direction: column; }
+      .page-body-split .col-right { flex: unset; width: 100%; position: static; }
+      #sideMap { height: 400px; min-height: unset; }
+    }
+  </style>
 </head>
 <body>
 <div class="app-layout">
@@ -37,38 +53,46 @@
     <header class="page-header">
       <div>
         <button class="hamburger" onclick="toggleSidebar()"><span></span><span></span><span></span></button>
-        <div class="page-title">Pharmacies</div>
-        <div class="page-subtitle">Gestion des points de vente</div>
+        <div class="page-title">Collaborateurs</div>
+        <div class="page-subtitle">Gestion des points de vente et partenaires</div>
       </div>
-      <button class="btn btn-primary" onclick="openCreateModal()">+ Nouvelle Pharmacie</button>
+      <button class="btn btn-primary" onclick="openCreateModal()">+ Nouveau collaborateur</button>
     </header>
 
-    <div class="page-body">
-      <div class="card mb-4">
-        <div class="card-body">
-          <div class="search-bar">
-            <div class="search-input-wrap" style="flex:2">
-              <span class="search-icon">🔍</span>
-              <input type="text" placeholder="Rechercher une pharmacie…" id="searchInput" oninput="filterTable()">
+    <div class="page-body page-body-split">
+      <div class="col-left">
+        <div class="card mb-4">
+          <div class="card-body">
+            <div class="search-bar">
+              <div class="search-input-wrap" style="flex:2">
+                <span class="search-icon">🔍</span>
+                <input type="text" placeholder="Rechercher un collaborateur…" id="searchInput" oninput="filterTable()">
+              </div>
+              <select class="form-control" id="tourneeFilter" onchange="filterTable()" style="max-width:200px;">
+                <option value="">Toutes les tournées</option>
+              </select>
+              <select class="form-control" id="typeFilter" onchange="filterTable()" style="max-width:160px;">
+                <option value="">Tous types</option>
+                <option value="pharmacie">Pharmacie</option>
+                <option value="para">Para</option>
+                <option value="fournisseur">Fournisseur</option>
+              </select>
             </div>
-            <select class="form-control" id="tourneeFilter" onchange="filterTable()" style="max-width:200px;">
-              <option value="">Toutes les tournées</option>
-            </select>
-            <select class="form-control" id="typeFilter" onchange="filterTable()" style="max-width:160px;">
-              <option value="">Tous types</option>
-              <option value="pharmacie">Pharmacie</option>
-              <option value="para">Para</option>
-              <option value="fournisseur">Fournisseur</option>
-            </select>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-body" style="padding:0;">
+            <div id="tableContainer">
+              <div class="loader"><div class="spinner"></div></div>
+            </div>
           </div>
         </div>
       </div>
 
-      <div class="card">
-        <div class="card-body" style="padding:0;">
-          <div id="tableContainer">
-            <div class="loader"><div class="spinner"></div></div>
-          </div>
+      <div class="col-right">
+        <div class="card" style="padding:0;">
+          <div id="sideMap"></div>
         </div>
       </div>
     </div>
@@ -77,9 +101,9 @@
 
 <!-- Create/Edit Modal -->
 <div class="modal-overlay" id="pharmacieModal">
-  <div class="modal">
+  <div class="modal" style="max-width:600px;">
     <div class="modal-header">
-      <h3 class="modal-title" id="modalTitle">Nouvelle Pharmacie</h3>
+      <h3 class="modal-title" id="modalTitle">Nouveau collaborateur</h3>
       <button class="modal-close" onclick="Modal.close('pharmacieModal')">✕</button>
     </div>
     <div class="modal-body">
@@ -92,7 +116,7 @@
       </div>
       <div class="form-group">
         <label class="form-label">Nom *</label>
-        <input type="text" id="fNom" class="form-control" placeholder="Nom de la pharmacie">
+        <input type="text" id="fNom" class="form-control" placeholder="Nom du collaborateur">
       </div>
       <div class="form-row">
         <div class="form-group">
@@ -108,20 +132,14 @@
           <input type="tel" id="fTel" class="form-control" placeholder="+216 00 000 000">
         </div>
       </div>
-      <div class="form-row">
-        <div class="form-group">
-          <label class="form-label">Latitude</label>
-          <input type="number" id="fLat" class="form-control" placeholder="36.8065" step="any">
-        </div>
-        <div class="form-group">
-          <label class="form-label">Longitude</label>
-          <input type="number" id="fLng" class="form-control" placeholder="10.1815" step="any">
-        </div>
+      <div class="form-group">
+        <label class="form-label">Localisation <span class="text-muted" style="font-weight:400;">(déplacez le marqueur sur la carte)</span></label>
+        <div id="modalMap"></div>
       </div>
       <div class="form-group">
         <label class="form-label" style="display:flex;align-items:center;gap:10px;cursor:pointer;text-transform:none;letter-spacing:0;">
           <input type="checkbox" id="fVisitee" style="width:18px;height:18px;cursor:pointer;">
-          Marquer comme visitée
+          Marquer comme visité
         </label>
       </div>
     </div>
@@ -133,19 +151,20 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="/js/app.js"></script>
 <script src="/js/layout.js"></script>
 <script>
 let allData = [], tournees = [];
+let modalMap = null, modalMarker = null;
+let sideMap = null, sideMarkers = [];
 
+// ── Init ────────────────────────────────────────────────────
 async function loadPage() {
   await Auth.init();
   renderLayout();
   const t = await API.get('/api/tournees');
-  tournees = (t || []).map(tn => ({
-    ...tn,
-    region_nom: tn.region_nom || tn.region
-  }));
+  tournees = (t || []).map(tn => ({ ...tn, region_nom: tn.region_nom || tn.region }));
   populateTourneeSelects();
   await loadPharmacies();
 }
@@ -156,17 +175,19 @@ function populateTourneeSelects() {
   document.getElementById('fTournee').innerHTML = '<option value="">Sélectionner une tournée</option>' + opts;
 }
 
+// ── Load / Render ──────────────────────────────────────────
 async function loadPharmacies() {
   try {
     allData = await API.get('/api/pharmacies') || [];
     renderTable(allData);
+    renderSideMap(allData);
   } catch (err) { Toast.error('Erreur: ' + err.message); }
 }
 
 function renderTable(data) {
   if (!data.length) {
     document.getElementById('tableContainer').innerHTML = `
-      <div class="empty-state"><div class="empty-state-icon">🏥</div><h4>Aucune pharmacie</h4><p>Ajoutez votre première pharmacie</p></div>`;
+      <div class="empty-state"><div class="empty-state-icon">🤝</div><h4>Aucun collaborateur</h4><p>Ajoutez votre premier collaborateur</p></div>`;
     return;
   }
   const typeIcon = { pharmacie: '💊', para: '🧴', fournisseur: '📦' };
@@ -209,57 +230,171 @@ function filterTable() {
   const q = document.getElementById('searchInput').value.toLowerCase();
   const tid = document.getElementById('tourneeFilter').value;
   const type = document.getElementById('typeFilter').value;
-  renderTable(allData.filter(p => {
+  const filtered = allData.filter(p => {
     return (!q || p.nom.toLowerCase().includes(q)) &&
            (!tid || String(p.tournee_id) === tid) &&
            (!type || p.type === type);
-  }));
+  });
+  renderTable(filtered);
 }
 
+// ── Side Map (right panel) ──────────────────────────────────
+function getMarkerColor(p) {
+  if (p.type === 'fournisseur') return '#888888';
+  if (p.est_visitee) return p.type === 'pharmacie' ? '#1B8A3D' : '#B91C1C';
+  return p.type === 'pharmacie' ? '#4CD964' : '#FF3B30';
+}
+
+function getMarkerLabel(p) {
+  const icons = { pharmacie: '💊', para: '🧴', fournisseur: '📦' };
+  return icons[p.type] || '📍';
+}
+
+function getMarkerRadius(p) {
+  return p.type === 'fournisseur' ? 6 : 8;
+}
+
+function renderSideMap(data) {
+  if (!data.length) return;
+
+  // Nettoyer les marqueurs précédents
+  sideMarkers.forEach(m => sideMap?.removeLayer(m));
+  sideMarkers = [];
+
+  if (!sideMap) {
+    // Centrer sur la Tunisie
+    sideMap = L.map('sideMap', { zoomControl: true }).setView([34.0, 9.5], 6);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 19, attribution: '&copy; OpenStreetMap'
+    }).addTo(sideMap);
+  }
+
+  const bounds = [];
+  data.forEach(p => {
+    if (!p.latitude || !p.longitude) return;
+    const lat = parseFloat(p.latitude);
+    const lng = parseFloat(p.longitude);
+    if (isNaN(lat) || isNaN(lng)) return;
+
+    const color = getMarkerColor(p);
+    const radius = getMarkerRadius(p);
+    const label = getMarkerLabel(p);
+
+    const marker = L.circleMarker([lat, lng], {
+      radius,
+      fillColor: color,
+      color: color,
+      weight: 2,
+      opacity: 0.9,
+      fillOpacity: p.est_visitee ? 0.6 : 0.9
+    }).addTo(sideMap);
+
+    marker.bindPopup(`
+      <div class="collab-popup" style="min-width:130px;">
+        <div class="popup-nom">${label} ${p.nom}</div>
+        <div class="popup-detail">${p.type}${p.est_visitee ? ' · ✅ Visitée' : ' · ⏳ En attente'}</div>
+        ${p.telephone ? `<div class="popup-detail">📞 ${p.telephone}</div>` : ''}
+      </div>
+    `);
+
+    sideMarkers.push(marker);
+    bounds.push([lat, lng]);
+  });
+
+  if (bounds.length > 0) {
+    sideMap.fitBounds(bounds, { padding: [40, 40] });
+  }
+}
+
+// ── Modal Map ───────────────────────────────────────────────
+function initModalMap(lat, lng) {
+  const container = document.getElementById('modalMap');
+
+  if (modalMap) {
+    modalMap.remove();
+    modalMap = null;
+    modalMarker = null;
+  }
+
+  const defaultLat = lat || 36.8065;
+  const defaultLng = lng || 10.1815;
+
+  modalMap = L.map('modalMap', { zoomControl: true }).setView([defaultLat, defaultLng], 13);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19, attribution: '&copy; OpenStreetMap'
+  }).addTo(modalMap);
+
+  modalMarker = L.marker([defaultLat, defaultLng], { draggable: true }).addTo(modalMap);
+
+  modalMarker.on('dragend', function() {
+    const pos = this.getLatLng();
+    modalMap.setView(pos, modalMap.getZoom());
+  });
+
+  // Cliquer sur la carte déplace le marqueur
+  modalMap.on('click', function(e) {
+    modalMarker.setLatLng(e.latlng);
+    modalMap.setView(e.latlng, modalMap.getZoom());
+  });
+
+  // Forcer le recalcule du render après ouverture du modal
+  setTimeout(() => modalMap.invalidateSize(), 300);
+}
+
+function getModalLatLng() {
+  if (modalMarker) return modalMarker.getLatLng();
+  return null;
+}
+
+// ── Open / Edit ─────────────────────────────────────────────
 function openCreateModal() {
   document.getElementById('editId').value = '';
-  document.getElementById('modalTitle').textContent = 'Nouvelle Pharmacie';
-  ['fNom','fTel','fLat','fLng'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('modalTitle').textContent = 'Nouveau collaborateur';
+  ['fNom','fTel'].forEach(id => document.getElementById(id).value = '');
   document.getElementById('fType').value = 'pharmacie';
   document.getElementById('fTournee').value = '';
   document.getElementById('fVisitee').checked = false;
   Modal.open('pharmacieModal');
+  // Initialiser la carte après ouverture du modal
+  setTimeout(() => initModalMap(36.8065, 10.1815), 100);
 }
 
 function editItem(id) {
   const p = allData.find(x => x.id === id);
   if (!p) return;
   document.getElementById('editId').value = p.id;
-  document.getElementById('modalTitle').textContent = 'Modifier la pharmacie';
+  document.getElementById('modalTitle').textContent = 'Modifier le collaborateur';
   document.getElementById('fNom').value = p.nom;
   document.getElementById('fType').value = p.type || 'pharmacie';
   document.getElementById('fTournee').value = p.tournee_id || '';
   document.getElementById('fTel').value = p.telephone || '';
-  document.getElementById('fLat').value = p.latitude || '';
-  document.getElementById('fLng').value = p.longitude || '';
   document.getElementById('fVisitee').checked = p.est_visitee;
   Modal.open('pharmacieModal');
+  const lat = parseFloat(p.latitude) || 36.8065;
+  const lng = parseFloat(p.longitude) || 10.1815;
+  setTimeout(() => initModalMap(lat, lng), 100);
 }
 
+// ── Save ────────────────────────────────────────────────────
 async function savePharmacies() {
   const id = document.getElementById('editId').value;
+  const latlng = getModalLatLng();
   const body = {
     nom: document.getElementById('fNom').value.trim(),
     type: document.getElementById('fType').value,
     tournee_id: document.getElementById('fTournee').value || null,
     telephone: document.getElementById('fTel').value.trim() || null,
-    latitude: parseFloat(document.getElementById('fLat').value) || null,
-    longitude: parseFloat(document.getElementById('fLng').value) || null,
+    latitude: latlng ? latlng.lat : null,
+    longitude: latlng ? latlng.lng : null,
     est_visitee: document.getElementById('fVisitee').checked
   };
   if (!body.nom) { Toast.warning('Le nom est requis'); return; }
   const btn = document.getElementById('saveBtn');
   btn.disabled = true; btn.textContent = 'Enregistrement…';
   try {
-    if (id) { await API.put(`/api/pharmacies/${id}`, body); Toast.success('Pharmacie mise à jour'); }
-    else { await API.post('/api/pharmacies', body); Toast.success('Pharmacie créée'); }
+    if (id) { await API.put(`/api/pharmacies/${id}`, body); Toast.success('Collaborateur mis à jour'); }
+    else { await API.post('/api/pharmacies', body); Toast.success('Collaborateur créé'); }
     Modal.close('pharmacieModal');
-    // Recharger les tournées pour avoir les noms à jour
     const t = await API.get('/api/tournees');
     tournees = (t || []).map(tn => ({ ...tn, region_nom: tn.region_nom || tn.region }));
     populateTourneeSelects();
@@ -268,15 +403,28 @@ async function savePharmacies() {
   finally { btn.disabled = false; btn.textContent = '💾 Enregistrer'; }
 }
 
+// ── Delete ──────────────────────────────────────────────────
 async function deleteItem(id) {
-  confirmAction('Supprimer cette pharmacie et tous ses agents ?', async () => {
+  confirmAction('Supprimer ce collaborateur et tous ses agents ?', async () => {
     try {
       await API.delete(`/api/pharmacies/${id}`);
-      Toast.success('Pharmacie supprimée');
+      Toast.success('Collaborateur supprimé');
       await loadPharmacies();
     } catch (err) { Toast.error(err.message); }
   });
 }
+
+// ── Nettoyer la carte du modal à la fermeture ───────────────
+document.addEventListener('DOMContentLoaded', () => {
+  const observer = new MutationObserver(() => {
+    const modal = document.getElementById('pharmacieModal');
+    if (!modal || !modal.classList.contains('open')) {
+      if (modalMap) { modalMap.remove(); modalMap = null; modalMarker = null; }
+    }
+  });
+  const modal = document.getElementById('pharmacieModal');
+  if (modal) observer.observe(modal, { attributes: true, attributeFilter: ['class'] });
+});
 
 loadPage();
 </script>

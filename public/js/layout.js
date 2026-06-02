@@ -6,7 +6,7 @@ function renderLayout(activePage) {
   const nav = [
     { href: '/dashboard.html', icon: '🏠', label: 'Tableau de bord', section: 'principal' },
     { href: '/tournees.html', icon: '🗺️', label: 'Tournées', section: 'principal' },
-    { href: '/pharmacies.html', icon: '🏥', label: 'Pharmacies', section: 'gestion' },
+    { href: '/pharmacies.html', icon: '🤝', label: 'Collaborateurs', section: 'gestion' },
     { href: '/agents.html', icon: '👤', label: 'Agents', section: 'gestion' },
     { href: '/questions.html', icon: '❓', label: 'Questions', section: 'jeu', adminOnly: true },
     { href: '/game.html', icon: '🎮', label: 'Lancer le Jeu', section: 'jeu' },
