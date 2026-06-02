@@ -25,23 +25,28 @@ CREATE TABLE IF NOT EXISTS tournees (
     region_id INT REFERENCES regions(id),
     region VARCHAR(100),
     date_debut DATE NOT NULL,
-    date_fin DATE NOT NULL,
+    date_fin DATE,
+    active BOOLEAN DEFAULT true,
     stock_initial JSONB NOT NULL DEFAULT '{"type1": 50, "type2": 30, "type3": 10, "superlot": 2}',
     stock_actuel JSONB NOT NULL DEFAULT '{"type1": 50, "type2": 30, "type3": 10, "superlot": 2}',
     cadeaux JSONB NOT NULL DEFAULT '[]',
     created_at TIMESTAMP DEFAULT NOW()
 );
 
--- Migration pour les tables existantes (ajout des nouvelles colonnes)
+-- Migration pour les tables existantes
 ALTER TABLE tournees ADD COLUMN IF NOT EXISTS region_id INT REFERENCES regions(id);
 ALTER TABLE tournees ADD COLUMN IF NOT EXISTS cadeaux JSONB NOT NULL DEFAULT '[]';
+ALTER TABLE tournees ADD COLUMN IF NOT EXISTS active BOOLEAN DEFAULT true;
+ALTER TABLE tournees ALTER COLUMN region DROP NOT NULL;
+ALTER TABLE tournees ALTER COLUMN date_fin DROP NOT NULL;
 
 -- 4. Sous-régions d'une tournée
 CREATE TABLE IF NOT EXISTS tournee_sous_regions (
     id SERIAL PRIMARY KEY,
     tournee_id INT NOT NULL REFERENCES tournees(id) ON DELETE CASCADE,
     nom VARCHAR(255) NOT NULL,
-    date DATE,
+    date_debut DATE,
+    date_fin DATE,
     created_at TIMESTAMP DEFAULT NOW()
 );
 
