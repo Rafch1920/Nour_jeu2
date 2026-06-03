@@ -726,7 +726,7 @@ const GameEngine = {
       setTimeout(() => {
         this._cleanupBreakBox();
         window.location.href = '/agents.html';
-      }, 3000);
+      }, 2800);
     };
     video.removeEventListener('ended', this._videoEndHandler);
     this._videoEndHandler = onEnded;

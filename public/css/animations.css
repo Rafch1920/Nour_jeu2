@@ -149,18 +149,22 @@
   z-index: 2;
   background: radial-gradient(ellipse at center, rgba(0,0,0,0.3) 0%, #000 80%);
 }
-.gift-reveal-img.show { display: flex; animation: giftRevealIn 1s cubic-bezier(0.34,1.56,0.64,1) forwards; }
+.gift-reveal-img.show {
+  display: flex;
+  animation: giftMorphIn 1.2s ease-out forwards;
+}
 .gift-reveal-img img,
 .gift-reveal-img span {
   max-width: 60vw;
   max-height: 70vh;
   object-fit: contain;
   filter: drop-shadow(0 0 60px rgba(255,215,0,0.5)) drop-shadow(0 0 120px rgba(255,215,0,0.2));
-  animation: giftFloat 4s ease-in-out infinite;
+  animation: giftFloat 4s ease-in-out 1.5s infinite;
 }
-@keyframes giftRevealIn {
-  0%   { transform: scale(0) rotate(-15deg); opacity: 0; }
-  100% { transform: scale(1) rotate(0deg); opacity: 1; }
+@keyframes giftMorphIn {
+  0%   { filter: blur(40px); opacity: 0; }
+  50%  { filter: blur(12px); opacity: 0.5; }
+  100% { filter: blur(0);   opacity: 1; }
 }
 @keyframes giftFloat {
   0%,100% { transform: translateY(0); }
