@@ -468,9 +468,18 @@ app.delete('/api/bilans/:id', requireAuth, requireAdmin, async (req, res) => {
 // ── STOCK ────────────────────────────────────────────────────
 app.get('/api/stock/:tournee_id', requireAuth, async (req, res) => {
   try {
-    const data = await db.single('tournees', `?id=eq.${req.params.id}&select=stock_actuel,stock_initial,region,cadeaux`);
-    res.json(data);
-  } catch (err) { res.status(500).json({ error: err.message }); }
+    const data = await db.single('tournees', `?id=eq.${req.params.id}`);
+    const fallback = { stock_actuel: {}, stock_initial: {}, cadeaux: [], region: '' };
+    if (!data) return res.json(fallback);
+    // Ensure cadeaux is an array
+    let cadeaux = data.cadeaux;
+    if (typeof cadeaux === 'string') { try { cadeaux = JSON.parse(cadeaux); } catch { cadeaux = []; } }
+    if (!Array.isArray(cadeaux)) cadeaux = [];
+    res.json({ stock_actuel: data.stock_actuel || {}, stock_initial: data.stock_initial || {}, region: data.region || '', cadeaux });
+  } catch (err) {
+    console.error('[/api/stock]', err.message);
+    res.json({ stock_actuel: {}, stock_initial: {}, cadeaux: [], region: '' });
+  }
 });
 
 // ── MIGRATION ─────────────────────────────────────────────────

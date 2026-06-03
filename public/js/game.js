@@ -138,13 +138,14 @@ const GameEngine = {
 
       // Load stock
       const stock = await API.get(`/api/stock/${tourneeId}`);
-      console.log('[Game] stock load:', stock?.cadeaux?.length, stock ? 'OK' : 'NULL');
+      console.log('[Game] stock load:', stock?.cadeaux?.length, 'items');
       this.state.stock = stock;
       this._renderStockPreview(stock);
       document.getElementById('stockPreview').style.display = 'block';
 
     } catch (err) {
-      Toast.error('Erreur chargement pharmacies : ' + err.message);
+      console.error('[Game] stock load error:', err.message);
+      Toast.error('Erreur chargement données : ' + err.message);
     }
   },
 
