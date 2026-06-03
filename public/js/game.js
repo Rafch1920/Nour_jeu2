@@ -662,35 +662,40 @@ const GameEngine = {
   _showGiftBreakBox(giftType, giftItem) {
     const stock = this.state.stock;
 
-    // Find a gift image from stock
+    // Find a gift image from stock (multiple fallbacks)
     let imageUrl = '';
     let foundItem = giftItem;
 
-    if (foundItem && stock?.cadeaux) {
-      for (const cat of stock.cadeaux) {
-        const item = (cat.items || []).find(i => i.nom === foundItem);
-        if (item) { imageUrl = item.image_url || ''; break; }
+    if (stock?.cadeaux) {
+      // 1) Exact match by item name
+      if (foundItem) {
+        for (const cat of stock.cadeaux) {
+          const item = (cat.items || []).find(i => i.nom === foundItem);
+          if (item) { imageUrl = item.image_url || ''; break; }
+        }
       }
-    }
-    // Fallback: try matching by category name
-    if (!imageUrl && giftType && stock?.cadeaux) {
-      const cat = stock.cadeaux.find(c => c.nom === giftType);
-      if (cat && cat.items?.length) {
-        const first = cat.items[0];
-        imageUrl = first.image_url || '';
-        if (!foundItem) foundItem = first.nom;
+      // 2) Match by category name → first item
+      if (!imageUrl && giftType) {
+        const cat = stock.cadeaux.find(c => c.nom === giftType);
+        if (cat && cat.items?.length) {
+          foundItem = cat.items[0].nom;
+          imageUrl = cat.items[0].image_url || '';
+        }
       }
-    }
-    // Fallback: Super Lot 4th category
-    if (!imageUrl && giftType === 'Super Lot' && stock?.cadeaux?.length > 3) {
-      const superItem = stock.cadeaux[3]?.items?.[0];
-      if (superItem) { imageUrl = superItem.image_url || ''; foundItem = superItem.nom; }
-    }
-
-    // No gift found at all → redirect to agents
-    if (!foundItem && !imageUrl) {
-      window.location.href = '/agents.html';
-      return;
+      // 3) Super Lot → 4th category
+      if (!imageUrl && giftType === 'Super Lot' && stock.cadeaux.length > 3) {
+        const si = stock.cadeaux[3]?.items?.[0];
+        if (si) { imageUrl = si.image_url || ''; foundItem = si.nom; }
+      }
+      // 4) Last resort: any item from any category
+      if (!imageUrl) {
+        for (const cat of stock.cadeaux) {
+          if (cat.items?.length) {
+            const first = cat.items[0];
+            if (first.image_url) { imageUrl = first.image_url; foundItem = first.nom; break; }
+          }
+        }
+      }
     }
 
     const overlay = document.getElementById('giftBreakOverlay');
