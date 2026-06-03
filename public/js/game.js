@@ -536,9 +536,9 @@ const GameEngine = {
         cat.items.forEach(item => {
           html += `
             <button class="gift-btn primary-gift" onclick="GameEngine._takeGiftItem('${cat.nom.replace(/'/g, "\\'")}', '${item.nom.replace(/'/g, "\\'")}')">
-              <span class="gift-icon">${icons[catIndex] || '🎁'}</span>
-              <strong>${item.nom}</strong>
-              <span class="gift-label">Fin de session</span>
+              <span class="gift-icon">🎁</span>
+              <strong>Décrocher mon Cadeau</strong>
+              <span class="gift-label" style="color:var(--success);">Fin de session</span>
             </button>`;
         });
       }
@@ -546,9 +546,9 @@ const GameEngine = {
         html += `
           <button class="gift-btn continue-btn" onclick="GameEngine._goNextLevel()" style="grid-column:1/-1;">
             <span class="gift-icon">${nextLvl.icon}</span>
-            <strong>Tenter ${nextLvl.label}</strong>
+            <strong>Tout risquer pour tout gagner</strong>
             <span class="gift-label">${nextLvl.difficulte} de chances</span>
-            <span class="gift-label" style="color:var(--primary);">Risque de tout perdre !</span>
+            <span class="gift-label suspense-label">Risque de tout perdre !</span>
           </button>`;
       }
       html += '</div>';
@@ -558,20 +558,18 @@ const GameEngine = {
     }
 
     // Ancien format (rétrocompatibilité) — sans afficher les stocks
-    const giftIcons = { 'Type 1':'🎁', 'Type 2':'🎀', 'Type 3':'🏆', 'Super Lot':'💎' };
-
     document.getElementById('giftChoices').innerHTML = `
       <button class="gift-btn primary-gift" onclick="GameEngine._takeGift('${lvl.gift}')">
-        <span class="gift-icon">${giftIcons[lvl.gift] || '🎁'}</span>
-        <strong>Prendre ${lvl.gift}</strong>
-        <span class="gift-label">Fin de session</span>
+        <span class="gift-icon">🎁</span>
+        <strong>Décrocher mon Cadeau</strong>
+        <span class="gift-label" style="color:var(--success);">Fin de session</span>
       </button>
       ${nextLvl ? `
       <button class="gift-btn continue-btn" onclick="GameEngine._goNextLevel()">
         <span class="gift-icon">${nextLvl.icon}</span>
-        <strong>Tenter ${nextLvl.label}</strong>
+        <strong>Tout risquer pour tout gagner</strong>
         <span class="gift-label">${nextLvl.difficulte} de chances</span>
-        <span class="gift-label" style="color:var(--primary);">Risque de tout perdre !</span>
+        <span class="gift-label suspense-label">Risque de tout perdre !</span>
       </button>` : ''}
     `;
     Modal.open('giftModal');

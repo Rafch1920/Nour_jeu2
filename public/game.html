@@ -118,15 +118,41 @@
     }
     .gift-btn:hover { border-color: var(--primary); background: rgba(227,122,90,0.05); transform: translateY(-2px); }
     .gift-btn.primary-gift {
-      background: linear-gradient(135deg, rgba(227,122,90,0.1), rgba(162,210,223,0.1));
-      border-color: var(--primary);
+      background: linear-gradient(135deg, rgba(39,174,96,0.15), rgba(39,174,96,0.05));
+      border-color: var(--success);
+      box-shadow: 0 0 20px rgba(39,174,96,0.15);
+    }
+    .gift-btn.primary-gift:hover {
+      background: linear-gradient(135deg, rgba(39,174,96,0.25), rgba(39,174,96,0.1));
+      box-shadow: 0 0 30px rgba(39,174,96,0.25);
+      transform: translateY(-3px);
+      border-color: var(--success);
     }
     .gift-btn.continue-btn {
-      animation: buttonPulse 2.2s ease-in-out infinite;
+      background: linear-gradient(135deg, rgba(241,196,15,0.15), rgba(231,76,60,0.08));
+      border-color: #F1C40F;
+      animation: suspensePulse 1.8s ease-in-out infinite;
+      position: relative;
+      overflow: hidden;
+    }
+    .gift-btn.continue-btn::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(90deg, transparent, rgba(241,196,15,0.15), transparent);
+      transform: translateX(-100%);
+      animation: suspenseShine 2.5s ease-in-out infinite;
+    }
+    .gift-btn.continue-btn:hover {
+      background: linear-gradient(135deg, rgba(241,196,15,0.25), rgba(231,76,60,0.15));
+      transform: translateY(-3px) scale(1.02);
+      border-color: #E67E22;
+      box-shadow: 0 0 30px rgba(241,196,15,0.2);
     }
     .gift-btn .gift-icon { font-size: 2rem; margin-bottom: 10px; display: block; }
     .gift-btn .gift-label { font-size: 0.85rem; color: var(--text-muted); display: block; margin-top: 4px; }
     .gift-btn .stock-warning { font-size: 0.75rem; color: var(--warning); margin-top: 6px; display: block; }
+    .suspense-label { color: #E74C3C !important; font-weight: 700 !important; animation: suspenseBlink 1.2s ease-in-out infinite; }
 
     /* Result screens */
     .result-card {
