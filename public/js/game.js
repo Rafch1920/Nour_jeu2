@@ -661,45 +661,51 @@ const GameEngine = {
   // ── Gift Win Flow: Wheel → Box → Zoom + Fireworks ──────────
   _showGiftBreakBox(giftType, giftItem) {
     const stock = this.state.stock;
+    const catIndex = this.state.level - 1; // Level 1 → cat 0, Level 2 → cat 1 …
 
-    // Collect all items with stock > 0
     let items = [];
-    if (stock?.cadeaux) {
-      for (const cat of stock.cadeaux) {
-        for (const it of (cat.items || [])) {
-          if ((it.qt_actuel || 0) > 0) {
-            items.push({ ...it, category: cat.nom });
-          }
+    let imageUrl = '';
+    this._spinPreSelected = undefined;
+
+    if (stock?.cadeaux && stock.cadeaux[catIndex]) {
+      const cat = stock.cadeaux[catIndex];
+      items = (cat.items || []).filter(it => (it.qt_actuel || 0) > 0);
+
+      // If agent pre-selected a specific item, mark it (wheel still shows all)
+      if (giftItem) {
+        const found = items.findIndex(it => it.nom === giftItem);
+        if (found !== -1) {
+          this._spinPreSelected = found;
+          imageUrl = items[found].image_url || '';
         }
       }
-    }
-    // Fallback if stock empty
-    if (items.length === 0) {
-      items = [
-        { nom: giftItem || 'Cadeau Spécial', image_url: '' },
-        { nom: giftType || 'Surprise', image_url: '' },
-        { nom: 'Bravo !', image_url: '' },
-        { nom: 'Gagnant', image_url: '' },
-      ];
+      // Pick any item with an image for box + zoom preview
+      if (!imageUrl && items.length > 0) {
+        const withImg = items.find(it => it.image_url);
+        if (withImg) imageUrl = withImg.image_url;
+      }
     }
 
-    // Pick winner + find best image
-    const winnerIndex = Math.floor(Math.random() * items.length);
+    // Fallback — try to get any item name from the level's category even without stock
+    if (items.length === 0 && stock?.cadeaux && stock.cadeaux[catIndex]) {
+      const cat = stock.cadeaux[catIndex];
+      items = (cat.items || []).map(it => ({ ...it }));
+      if (items.length === 0) items = [{ nom: 'Cadeau', image_url: '' }];
+    } else if (items.length === 0) {
+      items = [{ nom: giftItem || giftType || 'Cadeau', image_url: imageUrl || '' }];
+    }
+
+    // Determine winner (pre-selected item or random)
+    const winnerIndex = this._spinPreSelected !== undefined ? this._spinPreSelected : Math.floor(Math.random() * items.length);
+    const winner = items[winnerIndex];
+    if (!imageUrl) imageUrl = winner.image_url || '';
     this._spinWinnerIdx = winnerIndex;
     this._spinItems = items;
-    let imageUrl = items[winnerIndex].image_url || '';
-    if (!imageUrl) {
-      for (const it of items) { if (it.image_url) { imageUrl = it.image_url; break; } }
-    }
     this._spinImageUrl = imageUrl;
 
     const overlay = document.getElementById('giftBreakOverlay');
     overlay.classList.add('open');
-
-    // Build wheel DOM
-    this._buildWheel(items, imageUrl, items[winnerIndex].nom);
-
-    // Sequence: spin → open box → zoom+fireworks
+    this._buildWheel(items, imageUrl, winner.nom);
     setTimeout(() => this._spinWheel(), 500);
   },
 
