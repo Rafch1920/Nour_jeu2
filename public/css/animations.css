@@ -147,42 +147,57 @@
   align-items: center;
   justify-content: center;
   z-index: 2;
-  background: radial-gradient(ellipse at center, rgba(0,0,0,0.3) 0%, #000 80%);
+  opacity: 0;
+  transition: opacity 0.8s ease;
 }
 .gift-reveal-img.show {
   display: flex;
-  animation: giftMorphIn 1.2s ease-out forwards;
+  opacity: 1;
+  animation: spotlightReveal 2.2s cubic-bezier(0.16,1,0.3,1) forwards;
 }
-.gift-reveal-img img,
-.gift-reveal-img span {
-  max-width: 60vw;
-  max-height: 70vh;
-  object-fit: contain;
-  filter: drop-shadow(0 0 60px rgba(255,215,0,0.5)) drop-shadow(0 0 120px rgba(255,215,0,0.2));
-  animation: giftFloat 4s ease-in-out 1.5s infinite;
-}
-@keyframes giftMorphIn {
-  0%   { filter: blur(40px); opacity: 0; }
-  50%  { filter: blur(12px); opacity: 0.5; }
-  100% { filter: blur(0);   opacity: 1; }
-}
-@keyframes giftFloat {
-  0%,100% { transform: translateY(0); }
-  50%     { transform: translateY(-16px); }
+@keyframes spotlightReveal {
+  0%   { background: radial-gradient(ellipse at center, transparent 0%, #000 100%); }
+  40%  { background: radial-gradient(ellipse at 50% 50%, rgba(255,215,0,0.03) 0%, transparent 50%, #000 100%); }
+  100% { background: radial-gradient(ellipse at 50% 50%, rgba(255,215,0,0.05) 0%, rgba(0,0,0,0.2) 40%, #000 100%); }
 }
 
-/* ── Fireworks ────────────────────────────────────────────── */
+.gift-reveal-img img,
+.gift-reveal-img span {
+  max-width: 55vw;
+  max-height: 65vh;
+  object-fit: contain;
+  filter: drop-shadow(0 0 80px rgba(255,215,0,0.25)) drop-shadow(0 0 160px rgba(255,215,0,0.08));
+  animation: giftPremiumIn 1.6s cubic-bezier(0.16,1,0.3,1) forwards;
+}
+
+@keyframes giftPremiumIn {
+  0%   { transform: scale(0.35) rotate(-10deg); opacity: 0; filter: blur(12px) brightness(0.3) drop-shadow(0 0 80px rgba(255,215,0,0.25)); }
+  45%  { transform: scale(1.07) rotate(1.2deg); opacity: 1; filter: blur(0) brightness(1.2) drop-shadow(0 0 80px rgba(255,215,0,0.25)); }
+  70%  { transform: scale(0.96) rotate(-0.4deg); filter: blur(0) brightness(0.95) drop-shadow(0 0 80px rgba(255,215,0,0.25)); }
+  100% { transform: scale(1) rotate(0deg); opacity: 1; filter: blur(0) brightness(1) drop-shadow(0 0 80px rgba(255,215,0,0.25)) drop-shadow(0 0 160px rgba(255,215,0,0.08)); }
+}
+
+/* ── Premium sparkle bursts ───────────────────────────────── */
 .gift-firework {
   position: absolute;
-  width: 8px; height: 8px;
-  border-radius: 50%;
   pointer-events: none;
   z-index: 3;
 }
-@keyframes fireworkBurst {
+@keyframes sparkleBurst {
   0%   { transform: translate(0,0) scale(1); opacity: 1; }
-  60%  { opacity: 0.8; }
-  100% { transform: translate(var(--fx),var(--fy)) scale(0); opacity: 0; }
+  100% { transform: translate(var(--sx), var(--sy)) scale(0); opacity: 0; }
+}
+
+/* ── Elegant confetti — gold & pearl tones ────────────────── */
+.gift-confetti {
+  position: fixed;
+  width: 6px; height: 6px;
+  pointer-events: none;
+  z-index: 9999;
+}
+@keyframes confettiFall {
+  0%   { transform: translateY(0) rotate(0deg) scale(1); opacity: 1; }
+  100% { transform: translateY(100vh) rotate(720deg) scale(0.3); opacity: 0; }
 }
 
 /* ─── Game Arena Specific ─────────────────────────────────────── */

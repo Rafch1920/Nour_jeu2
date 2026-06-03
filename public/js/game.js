@@ -707,8 +707,7 @@ const GameEngine = {
     revealImg.classList.remove('show');
     video.currentTime = 0;
     video.style.display = 'block';
-    document.querySelectorAll('.gift-firework').forEach(el => el.remove());
-    document.querySelectorAll('.confetti-piece').forEach(el => el.remove());
+    document.querySelectorAll('.gift-firework, .gift-confetti').forEach(el => el.remove());
 
     if (imageUrl) {
       revealSrc.src = imageUrl;
@@ -744,43 +743,41 @@ const GameEngine = {
     video.removeEventListener('ended', this._videoEndHandler);
     video.pause();
     overlay.classList.remove('open');
-    document.querySelectorAll('.gift-firework').forEach(el => el.remove());
-    document.querySelectorAll('.confetti-piece').forEach(el => el.remove());
+    document.querySelectorAll('.gift-firework, .gift-confetti').forEach(el => el.remove());
   },
 
   _doFireworks() {
     const container = document.getElementById('giftBreakOverlay');
-    const colors = ['#E37A5A','#A2D2DF','#27AE60','#F1C40F','#9B59B6','#E74C3C','#fff'];
 
-    for (let burst = 0; burst < 5; burst++) {
+    // Gold & white sparkle bursts — 4 waves
+    for (let burst = 0; burst < 4; burst++) {
       setTimeout(() => {
-        const cx = 40 + Math.random() * 20;
-        const cy = 20 + Math.random() * 40;
-        const color = colors[~~(Math.random() * colors.length)];
-        const n = 18 + ~~(Math.random() * 14);
+        const cx = 25 + Math.random() * 50;
+        const cy = 25 + Math.random() * 35;
+        const n = 28 + ~~(Math.random() * 16);
 
         for (let i = 0; i < n; i++) {
           const p = document.createElement('div');
           p.className = 'gift-firework';
-          const angle = (Math.PI * 2 / n) * i + (Math.random() - 0.5) * 0.5;
-          const dist = 60 + Math.random() * 80;
-          const dur = 0.8 + Math.random() * 0.6;
+          const angle = (Math.PI * 2 / n) * i + (Math.random() - 0.5) * 0.3;
+          const dist = 70 + Math.random() * 140;
+          const sz = 2 + Math.random() * 4;
+          const gold = Math.random() > 0.35;
           p.style.cssText = `
             left:${cx}%; top:${cy}%;
-            width:${3 + Math.random() * 5}px;
-            height:${3 + Math.random() * 5}px;
-            background:${color};
-            --fx:${Math.cos(angle) * dist}px;
-            --fy:${Math.sin(angle) * dist}px;
-            animation: fireworkBurst ${dur}s ease-out forwards;
-            animation-delay:${Math.random() * 0.1}s;
-            border-radius:${Math.random() > 0.5 ? '50%' : '2px'};
-            box-shadow: 0 0 6px ${color};
+            width:${sz}px; height:${sz}px;
+            background:${gold ? '#FFD700' : '#ffffff'};
+            border-radius:${Math.random() > 0.5 ? '50%' : '1px'};
+            --sx:${Math.cos(angle) * dist}px;
+            --sy:${Math.sin(angle) * dist}px;
+            animation: sparkleBurst ${0.7 + Math.random() * 0.8}s ease-out forwards;
+            animation-delay:${Math.random() * 0.12}s;
+            box-shadow: 0 0 ${3 + Math.random() * 6}px ${gold ? 'rgba(255,215,0,0.5)' : 'rgba(255,255,255,0.3)'};
           `;
           container.appendChild(p);
-          setTimeout(() => p.remove(), (dur + 0.5) * 1000);
+          setTimeout(() => p.remove(), 2500);
         }
-      }, burst * 400);
+      }, burst * 450);
     }
 
     this._triggerConfetti();
@@ -854,14 +851,23 @@ const GameEngine = {
   },
 
   _triggerConfetti() {
-    const colors = ['#E37A5A','#A2D2DF','#27AE60','#F39C12','#9B59B6','#ffffff'];
-    for (let i = 0; i < 60; i++) {
+    const tones = ['#FFD700', '#FFE55C', '#fff8dc', '#ffffff', '#f0e6d3', '#e8d5a3'];
+    for (let i = 0; i < 40; i++) {
       const p = document.createElement('div');
-      p.className = 'confetti-piece';
-      const dur = 2 + Math.random() * 2;
-      p.style.cssText = `left:${Math.random()*100}vw;top:-10px;background:${colors[~~(Math.random()*colors.length)]};--dur:${dur}s;animation-delay:${Math.random()*1.5}s;transform:rotate(${Math.random()*360}deg);`;
+      p.className = 'gift-confetti';
+      const dur = 3 + Math.random() * 3;
+      p.style.cssText = `
+        left:${Math.random() * 100}vw; top:-12px;
+        width:${4 + Math.random() * 6}px; height:${4 + Math.random() * 6}px;
+        background:${tones[~~(Math.random() * tones.length)]};
+        border-radius:${Math.random() > 0.5 ? '50%' : '2px'};
+        animation: confettiFall ${dur}s cubic-bezier(0.25,0.1,0.25,1) forwards;
+        animation-delay:${Math.random() * 2}s;
+        transform: rotate(${Math.random() * 360}deg);
+        box-shadow: 0 0 4px rgba(255,215,0,0.15);
+      `;
       document.body.appendChild(p);
-      setTimeout(() => p.remove(), (dur + 2) * 1000);
+      setTimeout(() => p.remove(), (dur + 3) * 1000);
     }
   },
 
