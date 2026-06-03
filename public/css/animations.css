@@ -110,6 +110,27 @@
 }
 .gift-break-overlay.open { display: flex; }
 
+.gift-back-btn {
+  position: fixed;
+  bottom: 24px; right: 24px;
+  z-index: 10001;
+  background: rgba(255,255,255,0.12);
+  color: #fff;
+  padding: 10px 20px;
+  border-radius: 30px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255,255,255,0.2);
+  transition: background 0.3s, border-color 0.3s;
+}
+.gift-back-btn:hover {
+  background: rgba(255,255,255,0.25);
+  border-color: rgba(255,255,255,0.4);
+  color: #fff;
+}
+
 .gift-break-video {
   position: absolute;
   inset: 0;

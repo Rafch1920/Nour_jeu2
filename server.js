@@ -69,7 +69,7 @@ const first = d => Array.isArray(d) ? d[0] : d;
 
 // ── Middleware ────────────────────────────────────────────────
 app.use(cors());
-app.use(express.json());
+app.use(express.json({ limit: '10mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
 
 // ── Auth middleware : valide le JWT Supabase ──────────────────
