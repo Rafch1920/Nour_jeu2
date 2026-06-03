@@ -15,7 +15,11 @@
     }
     .sous-region-item input[type="date"] { flex: 0 0 140px; }
     .cadeau-item input:first-child { flex: 2; }
-    .cadeau-item input:last-child { flex: 0 0 100px; }
+    .cadeau-item input:nth-child(2) { flex: 1; }
+    .cadeau-item input:nth-child(3) { flex: 0 0 80px; }
+    .img-url-wrap { display: flex; flex: 1; align-items: center; gap: 4px; }
+    .img-url-wrap input { flex: 1; min-width:0; }
+    .item-preview { width: 28px; height: 28px; border-radius: 4px; object-fit: cover; border: 1px solid var(--border); flex-shrink:0; }
     .btn-sm-icon {
       padding: 4px 8px; font-size: 0.8rem; border-radius: 6px;
       border: none; cursor: pointer; background: rgba(231,76,60,0.1);
@@ -452,6 +456,7 @@ function renameCategorie(idx, nom) {
 function addCadeauItem(catIdx, itemNom, qtInitial) {
   cadeauxState[catIdx].items.push({
     nom: itemNom || '',
+    image_url: '',
     qt_initial: parseInt(qtInitial) || 0,
     qt_actuel: parseInt(qtInitial) || 0
   });
@@ -466,6 +471,9 @@ function removeCadeauItem(catIdx, itemIdx) {
 function updateCadeauItem(catIdx, itemIdx, field, value) {
   if (field === 'nom') {
     cadeauxState[catIdx].items[itemIdx].nom = value;
+  } else if (field === 'image_url') {
+    cadeauxState[catIdx].items[itemIdx].image_url = value;
+    renderCadeaux();
   } else if (field === 'qt') {
     const v = parseInt(value) || 0;
     cadeauxState[catIdx].items[itemIdx].qt_initial = v;
@@ -495,6 +503,12 @@ function renderCadeaux() {
             <input type="text" class="form-control" placeholder="Nom de l'article"
               value="${item.nom}"
               oninput="updateCadeauItem(${ci}, ${ii}, 'nom', this.value)">
+            <div class="img-url-wrap">
+              <input type="text" class="form-control" placeholder="URL image"
+                value="${item.image_url || ''}"
+                oninput="updateCadeauItem(${ci}, ${ii}, 'image_url', this.value)">
+              ${item.image_url ? `<img src="${item.image_url}" class="item-preview" onerror="this.style.display='none'" onload="this.style.display='block'">` : ''}
+            </div>
             <input type="number" class="form-control" placeholder="Qté" min="0"
               value="${item.qt_initial || 0}"
               oninput="updateCadeauItem(${ci}, ${ii}, 'qt', this.value)">
@@ -547,6 +561,7 @@ function editTournee(id) {
     nom: c.nom,
     items: (c.items || []).map(i => ({
       nom: i.nom,
+      image_url: i.image_url || '',
       qt_initial: i.qt_initial || 0,
       qt_actuel: i.qt_actuel || 0
     }))
@@ -585,6 +600,7 @@ async function saveTournee() {
         .filter(i => i.nom.trim())
         .map(i => ({
           nom: i.nom.trim(),
+          image_url: i.image_url || '',
           qt_initial: parseInt(i.qt_initial) || 0,
           qt_actuel: parseInt(i.qt_actuel) || 0
         }))
@@ -637,6 +653,7 @@ function editStock(id) {
         </div>
         ${(cat.items || []).map((item, ii) => `
           <div class="cadeau-item" style="margin-bottom:6px;">
+            ${item.image_url ? `<img src="${item.image_url}" style="width:28px;height:28px;border-radius:4px;object-fit:cover;flex-shrink:0;" onerror="this.style.display='none'">` : ''}
             <span style="flex:1;font-size:0.85rem;font-weight:500;">${item.nom}</span>
             <input type="number" class="form-control" style="flex:0 0 100px;"
               value="${item.qt_actuel || 0}" min="0"

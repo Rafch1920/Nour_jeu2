@@ -648,9 +648,188 @@ const GameEngine = {
       try { this.state.stock = await API.get(`/api/stock/${this.state.tournee.id}`); } catch {}
     }
 
-    document.getElementById('gameScreen').style.display   = 'none';
+    document.getElementById('gameScreen').style.display = 'none';
+
+    if (won && (giftType || giftItem)) {
+      this._showGiftBreakBox(giftType, giftItem);
+    } else {
+      document.getElementById('resultScreen').style.display = 'block';
+      this._renderResult(won, giftItem || giftType);
+    }
+  },
+
+  // ── Break Box (caisse + marteau) ──────────────────────────
+  _showGiftBreakBox(giftType, giftItem) {
+    const overlay = document.getElementById('giftBreakOverlay');
+    const container = document.getElementById('giftBoxContainer');
+    const revealImg = document.getElementById('giftRevealImg');
+    const revealSrc = document.getElementById('giftRevealSrc');
+    const hammer = document.getElementById('giftHammer');
+    const celebration = document.getElementById('giftCelebration');
+    const hint = document.getElementById('giftBreakHint');
+
+    // Find image URL from stock
+    let imageUrl = '';
+    const stock = this.state.stock;
+    if (giftItem) {
+      if (stock?.cadeaux) {
+        for (const cat of stock.cadeaux) {
+          const item = (cat.items || []).find(i => i.nom === giftItem);
+          if (item) { imageUrl = item.image_url || ''; break; }
+        }
+      }
+    } else if (giftType === 'Super Lot' && stock?.cadeaux?.length > 3) {
+      const superItem = stock.cadeaux[3]?.items?.[0];
+      if (superItem) imageUrl = superItem.image_url || '';
+    }
+
+    // Reset state
+    container.className = 'gift-box-container';
+    revealImg.classList.remove('show');
+    hammer.classList.remove('swing');
+    hammer.style.display = 'block';
+    celebration.style.display = 'none';
+    hint.style.display = 'block';
+    // Clean up old fireworks
+    container.querySelectorAll('.gift-firework').forEach(el => el.remove());
+    document.querySelectorAll('.confetti-piece').forEach(el => el.remove());
+
+    const fallback = document.getElementById('giftRevealFallback');
+    if (imageUrl) {
+      revealSrc.src = imageUrl;
+      revealSrc.style.display = 'block';
+      fallback.style.display = 'none';
+      revealSrc.onerror = function() { this.style.display = 'none'; fallback.style.display = 'inline'; };
+    } else {
+      revealSrc.style.display = 'none';
+      revealSrc.onerror = null;
+      fallback.style.display = 'inline';
+    }
+
+    this._breakClicks = 0;
+    overlay.classList.add('open');
+
+    // Click handler
+    const clickHandler = () => {
+      this._handleBreakClick(giftType, giftItem);
+    };
+    container.removeEventListener('click', this._breakHandler);
+    this._breakHandler = clickHandler;
+    container.addEventListener('click', clickHandler);
+
+    // Super lot special title
+    const isSuper = giftType === 'Super Lot' || giftType?.toLowerCase().includes('super');
+    const sub = document.getElementById('giftCelebrationSub');
+    const title = document.getElementById('giftCelebrationTitle');
+    if (isSuper) {
+      title.textContent = '💎 SUPER LOT DÉCROCHÉ !';
+      sub.textContent = 'Performance extraordinaire !';
+    } else {
+      title.textContent = '🎉 Cadeau Gagné !';
+      sub.textContent = giftItem || giftType || 'Félicitations !';
+    }
+  },
+
+  _handleBreakClick(giftType, giftItem) {
+    this._breakClicks = (this._breakClicks || 0) + 1;
+    const clicks = this._breakClicks;
+    const container = document.getElementById('giftBoxContainer');
+    const hammer = document.getElementById('giftHammer');
+    const hint = document.getElementById('giftBreakHint');
+    const totalStages = 4;
+
+    // Remove previous stage classes
+    for (let i = 1; i <= totalStages; i++) container.classList.remove(`break-stage-${i}`);
+    container.classList.remove('gift-break-shatter');
+
+    // Trigger hammer swing
+    hammer.classList.remove('swing');
+    void hammer.offsetWidth; // reflow
+    hammer.classList.add('swing');
+
+    if (clicks < totalStages) {
+      // Apply crack stage
+      container.classList.add(`break-stage-${clicks}`);
+      const msgs = [
+        '👆 Continuez à cliquer !',
+        '💥 Encore un peu !',
+        '⚡ Ça va céder !',
+        '💫 Dernier coup !'
+      ];
+      hint.textContent = msgs[clicks - 1] || '👆 Cliquez !';
+    } else if (clicks === totalStages) {
+      // Final hit → shatter!
+      container.classList.add('gift-break-shatter');
+      hint.textContent = '💥 BOOM !';
+
+      // After shatter animation, show gift + fireworks
+      setTimeout(() => {
+        document.getElementById('giftRevealImg').classList.add('show');
+        document.getElementById('giftCelebration').style.display = 'block';
+        hint.style.display = 'none';
+        hammer.style.display = 'none';
+        this._doFireworks();
+
+        // After reveal, show result screen
+        setTimeout(() => {
+          this._closeGiftBreakBox(giftType, giftItem);
+        }, 3500);
+      }, 700);
+    }
+  },
+
+  _doFireworks() {
+    const container = document.getElementById('giftBoxContainer');
+    const colors = ['#E37A5A','#A2D2DF','#27AE60','#F1C40F','#9B59B6','#E74C3C','#fff'];
+
+    // Multiple bursts at random positions
+    for (let burst = 0; burst < 5; burst++) {
+      setTimeout(() => {
+        const cx = 40 + Math.random() * 20; // % from left
+        const cy = 20 + Math.random() * 40; // % from top
+        const color = colors[~~(Math.random() * colors.length)];
+        const n = 18 + ~~(Math.random() * 14);
+
+        for (let i = 0; i < n; i++) {
+          const p = document.createElement('div');
+          p.className = 'gift-firework';
+          const angle = (Math.PI * 2 / n) * i + (Math.random() - 0.5) * 0.5;
+          const dist = 60 + Math.random() * 80;
+          const dur = 0.8 + Math.random() * 0.6;
+          p.style.cssText = `
+            left:${cx}%; top:${cy}%;
+            width:${3 + Math.random() * 5}px;
+            height:${3 + Math.random() * 5}px;
+            background:${color};
+            --fx:${Math.cos(angle) * dist}px;
+            --fy:${Math.sin(angle) * dist}px;
+            animation: fireworkBurst ${dur}s ease-out forwards;
+            animation-delay:${Math.random() * 0.1}s;
+            border-radius:${Math.random() > 0.5 ? '50%' : '2px'};
+            box-shadow: 0 0 6px ${color};
+          `;
+          container.appendChild(p);
+          setTimeout(() => p.remove(), (dur + 0.5) * 1000);
+        }
+      }, burst * 400);
+    }
+
+    // Confetti
+    this._triggerConfetti();
+  },
+
+  _closeGiftBreakBox(giftType, giftItem) {
+    const overlay = document.getElementById('giftBreakOverlay');
+    const container = document.getElementById('giftBoxContainer');
+    container.removeEventListener('click', this._breakHandler);
+    overlay.classList.remove('open');
+
+    // Clean up remaining fireworks and confetti
+    container.querySelectorAll('.gift-firework').forEach(el => el.remove());
+    document.querySelectorAll('.confetti-piece').forEach(el => el.remove());
+
     document.getElementById('resultScreen').style.display = 'block';
-    this._renderResult(won, giftItem || giftType);
+    this._renderResult(true, giftItem || giftType);
   },
 
   _renderResult(won, giftType) {
@@ -748,6 +927,12 @@ const GameEngine = {
       usedQuestionIds:[], questionsData:[], answerWords:[], poolWords:[]
     };
     Modal.close('giftModal');
+    // Close break box if open
+    const breakOverlay = document.getElementById('giftBreakOverlay');
+    if (breakOverlay) {
+      breakOverlay.classList.remove('open');
+      document.getElementById('giftBoxContainer').removeEventListener('click', this._breakHandler);
+    }
     document.getElementById('setupScreen').style.display  = 'block';
     document.getElementById('gameScreen').style.display   = 'none';
     document.getElementById('resultScreen').style.display = 'none';

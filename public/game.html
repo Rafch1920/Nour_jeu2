@@ -306,6 +306,26 @@
 <!-- Bubble overlay -->
 <div class="bubble-overlay" id="bubbleOverlay"></div>
 
+<!-- Gift Break Box Overlay -->
+<div class="gift-break-overlay" id="giftBreakOverlay">
+  <div class="gift-box-container" id="giftBoxContainer">
+    <div class="gift-hammer" id="giftHammer">🔨</div>
+    <div class="gift-box" id="giftBox">
+      <div class="gift-lid"></div>
+      <div class="gift-bow">🎀</div>
+    </div>
+    <div class="gift-reveal-img" id="giftRevealImg">
+      <img id="giftRevealSrc" src="" alt="Cadeau gagné">
+      <span id="giftRevealFallback" style="display:none;font-size:5rem;filter:drop-shadow(0 0 40px rgba(255,215,0,0.6))">🎁</span>
+    </div>
+    <div class="gift-celebration" id="giftCelebration">
+      <span id="giftCelebrationTitle">🎉 Cadeau Gagné !</span>
+      <small id="giftCelebrationSub">Bravo !</small>
+    </div>
+  </div>
+  <div class="gift-break-stage-hint" id="giftBreakHint">👆 Cliquez sur le cadeau pour l'ouvrir</div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="/js/app.js"></script>
 <script src="/js/layout.js"></script>
