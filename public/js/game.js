@@ -658,30 +658,47 @@ const GameEngine = {
     }
   },
 
-  // ── Break Box (video + reveal) ────────────────────────────
+  // ── Break Box (video + reveal → /agents.html) ─────────────
   _showGiftBreakBox(giftType, giftItem) {
+    const stock = this.state.stock;
+
+    // Find a gift image from stock
+    let imageUrl = '';
+    let foundItem = giftItem;
+
+    if (foundItem && stock?.cadeaux) {
+      for (const cat of stock.cadeaux) {
+        const item = (cat.items || []).find(i => i.nom === foundItem);
+        if (item) { imageUrl = item.image_url || ''; break; }
+      }
+    }
+    // Fallback: try matching by category name
+    if (!imageUrl && giftType && stock?.cadeaux) {
+      const cat = stock.cadeaux.find(c => c.nom === giftType);
+      if (cat && cat.items?.length) {
+        const first = cat.items[0];
+        imageUrl = first.image_url || '';
+        if (!foundItem) foundItem = first.nom;
+      }
+    }
+    // Fallback: Super Lot 4th category
+    if (!imageUrl && giftType === 'Super Lot' && stock?.cadeaux?.length > 3) {
+      const superItem = stock.cadeaux[3]?.items?.[0];
+      if (superItem) { imageUrl = superItem.image_url || ''; foundItem = superItem.nom; }
+    }
+
+    // No gift found at all → redirect to agents
+    if (!foundItem && !imageUrl) {
+      window.location.href = '/agents.html';
+      return;
+    }
+
     const overlay = document.getElementById('giftBreakOverlay');
     const video = document.getElementById('giftBreakVideo');
     const revealImg = document.getElementById('giftRevealImg');
     const revealSrc = document.getElementById('giftRevealSrc');
     const fallback = document.getElementById('giftRevealFallback');
 
-    // Find image URL from stock
-    let imageUrl = '';
-    const stock = this.state.stock;
-    if (giftItem) {
-      if (stock?.cadeaux) {
-        for (const cat of stock.cadeaux) {
-          const item = (cat.items || []).find(i => i.nom === giftItem);
-          if (item) { imageUrl = item.image_url || ''; break; }
-        }
-      }
-    } else if (giftType === 'Super Lot' && stock?.cadeaux?.length > 3) {
-      const superItem = stock.cadeaux[3]?.items?.[0];
-      if (superItem) imageUrl = superItem.image_url || '';
-    }
-
-    // Reset state
     revealImg.classList.remove('show');
     video.currentTime = 0;
     video.style.display = 'block';
@@ -702,27 +719,38 @@ const GameEngine = {
     overlay.classList.add('open');
     video.play();
 
-    // When video ends → reveal gift
     const onEnded = () => {
       video.style.display = 'none';
       revealImg.classList.add('show');
       this._doFireworks();
-      setTimeout(() => this._closeGiftBreakBox(giftType, giftItem), 2500);
+      setTimeout(() => {
+        this._cleanupBreakBox();
+        window.location.href = '/agents.html';
+      }, 3000);
     };
     video.removeEventListener('ended', this._videoEndHandler);
     this._videoEndHandler = onEnded;
     video.addEventListener('ended', onEnded);
   },
 
+  _cleanupBreakBox() {
+    const overlay = document.getElementById('giftBreakOverlay');
+    const video = document.getElementById('giftBreakVideo');
+    video.removeEventListener('ended', this._videoEndHandler);
+    video.pause();
+    overlay.classList.remove('open');
+    document.querySelectorAll('.gift-firework').forEach(el => el.remove());
+    document.querySelectorAll('.confetti-piece').forEach(el => el.remove());
+  },
+
   _doFireworks() {
     const container = document.getElementById('giftBreakOverlay');
     const colors = ['#E37A5A','#A2D2DF','#27AE60','#F1C40F','#9B59B6','#E74C3C','#fff'];
 
-    // Multiple bursts at random positions
     for (let burst = 0; burst < 5; burst++) {
       setTimeout(() => {
-        const cx = 40 + Math.random() * 20; // % from left
-        const cy = 20 + Math.random() * 40; // % from top
+        const cx = 40 + Math.random() * 20;
+        const cy = 20 + Math.random() * 40;
         const color = colors[~~(Math.random() * colors.length)];
         const n = 18 + ~~(Math.random() * 14);
 
@@ -750,23 +778,7 @@ const GameEngine = {
       }, burst * 400);
     }
 
-    // Confetti
     this._triggerConfetti();
-  },
-
-  _closeGiftBreakBox(giftType, giftItem) {
-    const overlay = document.getElementById('giftBreakOverlay');
-    const video = document.getElementById('giftBreakVideo');
-    video.removeEventListener('ended', this._videoEndHandler);
-    video.pause();
-    overlay.classList.remove('open');
-
-    // Clean up remaining fireworks and confetti
-    document.querySelectorAll('.gift-firework').forEach(el => el.remove());
-    document.querySelectorAll('.confetti-piece').forEach(el => el.remove());
-
-    document.getElementById('resultScreen').style.display = 'block';
-    this._renderResult(true, giftItem || giftType);
   },
 
   _renderResult(won, giftType) {
@@ -864,14 +876,7 @@ const GameEngine = {
       usedQuestionIds:[], questionsData:[], answerWords:[], poolWords:[]
     };
     Modal.close('giftModal');
-    // Close break box if open
-    const breakOverlay = document.getElementById('giftBreakOverlay');
-    if (breakOverlay) {
-      const video = document.getElementById('giftBreakVideo');
-      video.removeEventListener('ended', this._videoEndHandler);
-      video.pause();
-      breakOverlay.classList.remove('open');
-    }
+    this._cleanupBreakBox();
     document.getElementById('setupScreen').style.display  = 'block';
     document.getElementById('gameScreen').style.display   = 'none';
     document.getElementById('resultScreen').style.display = 'none';
