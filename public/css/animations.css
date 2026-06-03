@@ -101,15 +101,22 @@
   100% { background-position: 1000px 0; }
 }
 
-/* ── Gift break (video + reveal) ──────────────────────────── */
+/* ── Gift break overlay ───────────────────────────────────── */
 .gift-break-overlay {
   position: fixed; inset: 0; z-index: 10000;
-  background: #000;
+  background: #0a0a0f;
   display: none; align-items: center; justify-content: center;
   overflow: hidden;
 }
 .gift-break-overlay.open { display: flex; }
 
+.gift-stage {
+  position: relative; z-index: 2;
+  width: 100%; height: 100%;
+  display: flex; align-items: center; justify-content: center;
+}
+
+/* ── Back button ──────────────────────────────────────────── */
 .gift-back-btn {
   position: fixed;
   bottom: 24px; right: 24px;
@@ -131,50 +138,268 @@
   color: #fff;
 }
 
-.gift-break-video {
+/* ════════════════════════════════════════════════════════════
+   PHASE 1 : ROUE DE LA FORTUNE
+   ════════════════════════════════════════════════════════════ */
+.wheel-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 24px;
+  animation: fadeIn 0.6s ease forwards;
+}
+.wheel-heading {
+  font-size: 1.4rem; color: #FFD700;
+  text-shadow: 0 0 24px rgba(255,215,0,0.3);
+  font-weight: 700;
+  text-align: center;
+}
+.wheel-container {
+  position: relative;
+  width: 340px; height: 340px;
+}
+.wheel-pointer {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+  top: -8px; left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  font-size: 2.2rem;
+  color: #FFD700;
+  filter: drop-shadow(0 0 8px rgba(255,215,0,0.6));
+  line-height: 1;
+}
+.wheel {
+  width: 100%; height: 100%;
+  border-radius: 50%;
+  position: relative;
+  box-shadow:
+    0 0 0 4px rgba(255,215,0,0.3),
+    0 0 0 8px rgba(255,215,0,0.1),
+    0 0 60px rgba(255,215,0,0.15);
+  overflow: hidden;
+}
+.wheel-sep {
+  position: absolute;
+  top: 0; left: 50%;
+  width: 2px; height: 50%;
+  background: rgba(255,255,255,0.25);
+  transform-origin: bottom center;
   pointer-events: none;
 }
-
-.gift-reveal-img {
+.wheel-label-wrap {
   position: absolute;
-  inset: 0;
-  display: none;
-  align-items: center;
-  justify-content: center;
+  top: 50%; left: 50%;
+  width: 0; height: 0;
+  pointer-events: none;
   z-index: 2;
+}
+.wheel-label {
+  position: absolute;
+  left: 0; top: 0;
+  transform: translate(-50%, -110px) rotate(180deg);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #fff;
+  text-shadow: 0 1px 3px rgba(0,0,0,0.7), 0 0 8px rgba(0,0,0,0.4);
+  white-space: nowrap;
+  letter-spacing: 0.02em;
+}
+.wheel-center-badge {
+  position: absolute;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+  width: 56px; height: 56px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, rgba(255,215,0,0.2), rgba(0,0,0,0.8));
+  border: 2px solid rgba(255,215,0,0.3);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1.8rem;
+  z-index: 5;
+  box-shadow: 0 0 20px rgba(255,215,0,0.2);
+}
+.wheel-message {
+  font-size: 1rem; color: rgba(255,255,255,0.7);
+  font-weight: 500;
+  text-align: center;
+  min-height: 1.5em;
+  animation: pulseText 1.5s ease-in-out infinite;
+}
+@keyframes pulseText {
+  0%, 100% { opacity: 0.6; }
+  50% { opacity: 1; }
+}
+
+/* ════════════════════════════════════════════════════════════
+   PHASE 2 : BOÎTE CADEAU 3D
+   ════════════════════════════════════════════════════════════ */
+.box-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 32px;
+  animation: fadeIn 0.5s ease forwards;
+}
+.gift-box-3d-wrapper {
+  perspective: 800px;
+  width: 260px; height: 240px;
+}
+.gift-box-3d {
+  width: 100%; height: 100%;
+  position: relative;
+  transform-style: preserve-3d;
+}
+/* Box body */
+.gift-box-body {
+  position: absolute;
+  bottom: 0; left: 10px;
+  width: calc(100% - 20px); height: 170px;
+  background: linear-gradient(170deg, #d63031 0%, #c0392b 40%, #a93226 100%);
+  border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+  overflow: hidden;
+}
+.gift-box-body::after {
+  content: '';
+  position: absolute; inset: 0;
+  border-radius: 8px;
+  background: linear-gradient(90deg, transparent 42%, rgba(255,255,255,0.08) 50%, transparent 58%);
+  pointer-events: none;
+}
+/* Glow inside box */
+.gift-box-glow {
+  position: absolute; inset: 0;
+  border-radius: 8px;
+  background: radial-gradient(ellipse at 50% 60%, rgba(255,215,0,0.15), transparent 70%);
   opacity: 0;
   transition: opacity 0.8s ease;
+  pointer-events: none;
 }
-.gift-reveal-img.show {
-  display: flex;
+.gift-box-3d.open .gift-box-glow {
   opacity: 1;
-  animation: spotlightReveal 2.2s cubic-bezier(0.16,1,0.3,1) forwards;
 }
-@keyframes spotlightReveal {
-  0%   { background: radial-gradient(ellipse at center, transparent 0%, #000 100%); }
-  40%  { background: radial-gradient(ellipse at 50% 50%, rgba(255,215,0,0.03) 0%, transparent 50%, #000 100%); }
-  100% { background: radial-gradient(ellipse at 50% 50%, rgba(255,215,0,0.05) 0%, rgba(0,0,0,0.2) 40%, #000 100%); }
+/* Inner content (image) */
+.gift-box-inner {
+  position: relative; z-index: 2;
+  width: 85%; height: 80%;
+  display: flex; align-items: center; justify-content: center;
 }
-
-.gift-reveal-img img,
-.gift-reveal-img span {
-  max-width: 55vw;
-  max-height: 65vh;
+.gift-box-inner img {
+  max-width: 100%; max-height: 100%;
   object-fit: contain;
-  filter: drop-shadow(0 0 80px rgba(255,215,0,0.25)) drop-shadow(0 0 160px rgba(255,215,0,0.08));
-  animation: giftPremiumIn 1.6s cubic-bezier(0.16,1,0.3,1) forwards;
+  border-radius: 4px;
+  opacity: 0;
+  transform: scale(0.3);
+  transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+  filter: drop-shadow(0 4px 16px rgba(0,0,0,0.3));
+}
+.gift-box-3d.open .gift-box-inner img {
+  opacity: 1;
+  transform: scale(1);
+}
+.gift-box-inner .gift-box-fallback {
+  font-size: 3.5rem;
+  opacity: 0;
+  transform: scale(0.3);
+  transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.gift-box-3d.open .gift-box-inner .gift-box-fallback {
+  opacity: 1;
+  transform: scale(1);
+}
+/* Lid */
+.gift-box-lid {
+  position: absolute;
+  top: -6px; left: 4px;
+  width: calc(100% - 8px); height: 62px;
+  background: linear-gradient(170deg, #e74c3c 0%, #d63031 50%, #c0392b 100%);
+  border-radius: 6px 6px 0 0;
+  transform-origin: bottom center;
+  transition: transform 1.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  z-index: 3;
+  box-shadow: 0 -4px 16px rgba(0,0,0,0.3), 0 2px 8px rgba(0,0,0,0.2);
+  display: flex; align-items: center; justify-content: center;
+}
+.gift-box-3d.open .gift-box-lid {
+  transform: rotateX(-130deg) translateY(-8px);
+}
+/* Ribbon lines on lid */
+.gift-ribbon-line {
+  position: absolute;
+  background: rgba(255,215,0,0.7);
+  pointer-events: none;
+}
+.gift-ribbon-line.rh {
+  top: 50%; left: 0; right: 0;
+  height: 4px;
+  transform: translateY(-50%);
+}
+.gift-ribbon-line.rv {
+  top: 0; bottom: 0; left: 50%;
+  width: 4px;
+  transform: translateX(-50%);
+}
+.gift-bow-emoji {
+  font-size: 1.5rem;
+  z-index: 4;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.3));
+}
+/* Box message */
+.box-message {
+  font-size: 1.6rem; font-weight: 700;
+  color: #FFD700;
+  text-shadow: 0 0 20px rgba(255,215,0,0.4);
+  text-align: center;
+  animation: boxMessagePulse 2s ease-in-out infinite;
+}
+@keyframes boxMessagePulse {
+  0%, 100% { transform: scale(1); opacity: 0.9; }
+  50% { transform: scale(1.05); opacity: 1; }
 }
 
-@keyframes giftPremiumIn {
-  0%   { transform: scale(0.35) rotate(-10deg); opacity: 0; filter: blur(12px) brightness(0.3) drop-shadow(0 0 80px rgba(255,215,0,0.25)); }
-  45%  { transform: scale(1.07) rotate(1.2deg); opacity: 1; filter: blur(0) brightness(1.2) drop-shadow(0 0 80px rgba(255,215,0,0.25)); }
-  70%  { transform: scale(0.96) rotate(-0.4deg); filter: blur(0) brightness(0.95) drop-shadow(0 0 80px rgba(255,215,0,0.25)); }
-  100% { transform: scale(1) rotate(0deg); opacity: 1; filter: blur(0) brightness(1) drop-shadow(0 0 80px rgba(255,215,0,0.25)) drop-shadow(0 0 160px rgba(255,215,0,0.08)); }
+/* ════════════════════════════════════════════════════════════
+   PHASE 3 : PLEIN ÉCRAN ZOOM + FEUX D'ARTIFICE
+   ════════════════════════════════════════════════════════════ */
+.zoom-stage {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  animation: zoomStageIn 0.8s ease forwards;
+}
+@keyframes zoomStageIn {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+.zoom-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%; height: 100%;
+  animation: zoomPulse 3.5s ease-in-out infinite;
+}
+.zoom-container img {
+  max-width: 90vw;
+  max-height: 90vh;
+  object-fit: contain;
+  filter: drop-shadow(0 0 60px rgba(255,215,0,0.2)) drop-shadow(0 0 120px rgba(255,215,0,0.08));
+}
+.zoom-container .gift-zoom-fallback {
+  font-size: 8rem;
+  filter: drop-shadow(0 0 60px rgba(255,215,0,0.5));
+}
+@keyframes zoomPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.12); }
+}
+/* Alternate zoom for more dramatic effect */
+@keyframes zoomDramatic {
+  0%   { transform: scale(0.85); }
+  30%  { transform: scale(1.08); }
+  60%  { transform: scale(0.92); }
+  100% { transform: scale(1.02); }
 }
 
 /* ── Premium sparkle bursts ───────────────────────────────── */

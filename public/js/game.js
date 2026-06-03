@@ -658,129 +658,210 @@ const GameEngine = {
     }
   },
 
-  // ── Break Box (video + reveal → /agents.html) ─────────────
+  // ── Gift Win Flow: Wheel → Box → Zoom + Fireworks ──────────
   _showGiftBreakBox(giftType, giftItem) {
     const stock = this.state.stock;
 
-    // Find a gift image from stock (multiple fallbacks)
-    let imageUrl = '';
-    let foundItem = giftItem;
-
+    // Collect all items with stock > 0
+    let items = [];
     if (stock?.cadeaux) {
-      // 1) Exact match by item name
-      if (foundItem) {
-        for (const cat of stock.cadeaux) {
-          const item = (cat.items || []).find(i => i.nom === foundItem);
-          if (item) { imageUrl = item.image_url || ''; break; }
-        }
-      }
-      // 2) Match by category name → first item
-      if (!imageUrl && giftType) {
-        const cat = stock.cadeaux.find(c => c.nom === giftType);
-        if (cat && cat.items?.length) {
-          foundItem = cat.items[0].nom;
-          imageUrl = cat.items[0].image_url || '';
-        }
-      }
-      // 3) Super Lot → 4th category
-      if (!imageUrl && giftType === 'Super Lot' && stock.cadeaux.length > 3) {
-        const si = stock.cadeaux[3]?.items?.[0];
-        if (si) { imageUrl = si.image_url || ''; foundItem = si.nom; }
-      }
-      // 4) Last resort: any item from any category
-      if (!imageUrl) {
-        for (const cat of stock.cadeaux) {
-          if (cat.items?.length) {
-            const first = cat.items[0];
-            if (first.image_url) { imageUrl = first.image_url; foundItem = first.nom; break; }
+      for (const cat of stock.cadeaux) {
+        for (const it of (cat.items || [])) {
+          if ((it.qt_actuel || 0) > 0) {
+            items.push({ ...it, category: cat.nom });
           }
         }
       }
     }
-
-    const overlay = document.getElementById('giftBreakOverlay');
-    const video = document.getElementById('giftBreakVideo');
-    const revealImg = document.getElementById('giftRevealImg');
-    const revealSrc = document.getElementById('giftRevealSrc');
-    const fallback = document.getElementById('giftRevealFallback');
-
-    revealImg.classList.remove('show');
-    video.currentTime = 0;
-    video.style.display = 'block';
-    document.querySelectorAll('.gift-firework, .gift-confetti').forEach(el => el.remove());
-
-    if (imageUrl) {
-      revealSrc.src = imageUrl;
-      revealSrc.style.display = 'block';
-      fallback.style.display = 'none';
-      revealSrc.onerror = function() { this.style.display = 'none'; fallback.style.display = 'inline'; };
-    } else {
-      revealSrc.style.display = 'none';
-      revealSrc.onerror = null;
-      fallback.style.display = 'inline';
+    // Fallback if stock empty
+    if (items.length === 0) {
+      items = [
+        { nom: giftItem || 'Cadeau Spécial', image_url: '' },
+        { nom: giftType || 'Surprise', image_url: '' },
+        { nom: 'Bravo !', image_url: '' },
+        { nom: 'Gagnant', image_url: '' },
+      ];
     }
 
-    overlay.classList.add('open');
-    video.play();
+    // Pick winner + find best image
+    const winnerIndex = Math.floor(Math.random() * items.length);
+    this._spinWinnerIdx = winnerIndex;
+    this._spinItems = items;
+    let imageUrl = items[winnerIndex].image_url || '';
+    if (!imageUrl) {
+      for (const it of items) { if (it.image_url) { imageUrl = it.image_url; break; } }
+    }
+    this._spinImageUrl = imageUrl;
 
-    const onEnded = () => {
-      video.style.display = 'none';
-      revealImg.classList.add('show');
-      this._doFireworks();
-      setTimeout(() => {
-        this._cleanupBreakBox();
-        window.location.href = '/agents.html';
-      }, 2800);
-    };
-    video.removeEventListener('ended', this._videoEndHandler);
-    this._videoEndHandler = onEnded;
-    video.addEventListener('ended', onEnded);
+    const overlay = document.getElementById('giftBreakOverlay');
+    overlay.classList.add('open');
+
+    // Build wheel DOM
+    this._buildWheel(items, imageUrl, items[winnerIndex].nom);
+
+    // Sequence: spin → open box → zoom+fireworks
+    setTimeout(() => this._spinWheel(), 500);
+  },
+
+  _buildWheel(items, imageUrl, winnerName) {
+    const wheel = document.getElementById('wheel');
+    const n = items.length;
+    const segAngle = 360 / n;
+    const palette = [
+      '#E37A5A','#A2D2DF','#27AE60','#F1C40F','#9B59B6',
+      '#E74C3C','#2ECC71','#3498DB','#E67E22','#1ABC9C',
+      '#F39C12','#2980B9','#D35400','#8E44AD','#16A085',
+    ];
+
+    // Reset wheel rotation
+    wheel.style.transition = 'none';
+    wheel.style.transform = 'rotate(0deg)';
+
+    // Conic-gradient segments
+    const stops = items.map((it, i) => {
+      const s = i * segAngle;
+      const e = (i + 1) * segAngle;
+      return `${palette[i % palette.length]} ${s}deg ${e}deg`;
+    }).join(', ');
+    wheel.style.background = `conic-gradient(${stops})`;
+
+    // Segment separators
+    const oldSe = wheel.querySelectorAll('.wheel-sep, .wheel-label-wrap');
+    oldSe.forEach(el => el.remove());
+
+    for (let i = 0; i < n; i++) {
+      const sep = document.createElement('div');
+      sep.className = 'wheel-sep';
+      sep.style.transform = `rotate(${i * segAngle}deg)`;
+      wheel.appendChild(sep);
+    }
+
+    // Labels
+    for (let i = 0; i < n; i++) {
+      const angle = i * segAngle + segAngle / 2;
+      const wrap = document.createElement('div');
+      wrap.className = 'wheel-label-wrap';
+      wrap.style.transform = `rotate(${angle}deg)`;
+      const lbl = document.createElement('span');
+      lbl.className = 'wheel-label';
+      lbl.textContent = items[i].nom;
+      // Counter-rotate so text is readable, push outward
+      lbl.style.transform = `translate(-50%, -110px) rotate(${-angle + 180}deg)`;
+      wrap.appendChild(lbl);
+      wheel.appendChild(wrap);
+    }
+
+    // Pre-fill box inner
+    const inner = document.getElementById('giftBoxInner');
+    inner.innerHTML = imageUrl
+      ? `<img src="${imageUrl}" alt="${winnerName}" onerror="this.outerHTML='<span class=gift-box-fallback>🎁</span>'">`
+      : `<span class="gift-box-fallback">🎁</span>`;
+
+    // Pre-fill zoom
+    const zc = document.getElementById('zoomContainer');
+    zc.innerHTML = imageUrl
+      ? `<img src="${imageUrl}" alt="Cadeau gagné" onerror="this.outerHTML='<span class=gift-zoom-fallback>🎁</span>'">`
+      : `<span class="gift-zoom-fallback">🎁</span>`;
+  },
+
+  _spinWheel() {
+    const wheel = document.getElementById('wheel');
+    const msg = document.getElementById('wheelMessage');
+    const n = this._spinItems.length;
+    const segAngle = 360 / n;
+    const target = this._spinWinnerIdx * segAngle + segAngle / 2;
+    const extra = (5 + Math.floor(Math.random() * 3)) * 360;
+    const total = target + extra;
+
+    msg.textContent = '🎰 ...';
+    wheel.style.transition = 'transform 4s cubic-bezier(0.17, 0.67, 0.12, 0.99)';
+    wheel.style.transform = `rotate(${total}deg)`;
+
+    setTimeout(() => {
+      const winner = this._spinItems[this._spinWinnerIdx];
+      msg.textContent = `🏆 ${winner.nom} !`;
+      msg.style.animation = 'none';
+      msg.style.color = '#FFD700';
+      msg.style.fontSize = '1.4rem';
+      setTimeout(() => this._openGiftBox(), 900);
+    }, 4200);
+  },
+
+  _openGiftBox() {
+    document.getElementById('wheelStage').style.display = 'none';
+    const bs = document.getElementById('boxStage');
+    bs.style.display = 'flex';
+    const msg = document.getElementById('boxMessage');
+    msg.textContent = `🎉 ${this._spinItems[this._spinWinnerIdx].nom} !`;
+
+    // Trigger lid animation
+    requestAnimationFrame(() => {
+      document.getElementById('giftBox3d').classList.add('open');
+    });
+
+    // After box opens, move to zoom + fireworks
+    setTimeout(() => this._startZoomFireworks(), 2200);
+  },
+
+  _startZoomFireworks() {
+    document.getElementById('boxStage').style.display = 'none';
+    document.getElementById('zoomStage').style.display = 'flex';
+
+    // Continuous fireworks
+    this._fwActive = true;
+    this._fireworkBurst();
+    this._fwTimer = setInterval(() => {
+      if (!this._fwActive) return;
+      this._fireworkBurst();
+    }, 700);
+
+    this._triggerConfetti();
+
+    // Keep re-triggering confetti (second layer)
+    this._cfTimer = setInterval(() => {
+      if (!this._fwActive) return;
+      this._triggerConfetti();
+    }, 4000);
+  },
+
+  _fireworkBurst() {
+    const container = document.getElementById('giftBreakOverlay');
+    const cx = 10 + Math.random() * 80;
+    const cy = 5 + Math.random() * 70;
+    const n = 30 + ~~(Math.random() * 20);
+    const colors = ['#FF6B6B','#FFD700','#FF4500','#00FF88','#FF69B4','#00BFFF','#FFD700','#FFD700','#fff','#fff'];
+
+    for (let i = 0; i < n; i++) {
+      const p = document.createElement('div');
+      p.className = 'gift-firework';
+      const angle = (Math.PI * 2 / n) * i + (Math.random() - 0.5) * 0.4;
+      const dist = 60 + Math.random() * 180;
+      const sz = 2 + Math.random() * 6;
+      const c = colors[~~(Math.random() * colors.length)];
+      const shapes = ['50%','1px','3px','50%','2px'];
+      p.style.cssText = `
+        left:${cx}%; top:${cy}%;
+        width:${sz}px; height:${sz}px;
+        background:${c};
+        border-radius:${shapes[~~(Math.random() * shapes.length)]};
+        --sx:${Math.cos(angle) * dist}px;
+        --sy:${Math.sin(angle) * dist}px;
+        animation: sparkleBurst ${0.8 + Math.random() * 1.2}s ease-out forwards;
+        animation-delay:${Math.random() * 0.15}s;
+        box-shadow: 0 0 ${4 + Math.random() * 8}px ${c};
+      `;
+      container.appendChild(p);
+      setTimeout(() => p.remove(), 3000);
+    }
   },
 
   _cleanupBreakBox() {
+    this._fwActive = false;
+    if (this._fwTimer) { clearInterval(this._fwTimer); this._fwTimer = null; }
+    if (this._cfTimer) { clearInterval(this._cfTimer); this._cfTimer = null; }
     const overlay = document.getElementById('giftBreakOverlay');
-    const video = document.getElementById('giftBreakVideo');
-    video.removeEventListener('ended', this._videoEndHandler);
-    video.pause();
     overlay.classList.remove('open');
     document.querySelectorAll('.gift-firework, .gift-confetti').forEach(el => el.remove());
-  },
-
-  _doFireworks() {
-    const container = document.getElementById('giftBreakOverlay');
-
-    // Gold & white sparkle bursts — 4 waves
-    for (let burst = 0; burst < 4; burst++) {
-      setTimeout(() => {
-        const cx = 25 + Math.random() * 50;
-        const cy = 25 + Math.random() * 35;
-        const n = 28 + ~~(Math.random() * 16);
-
-        for (let i = 0; i < n; i++) {
-          const p = document.createElement('div');
-          p.className = 'gift-firework';
-          const angle = (Math.PI * 2 / n) * i + (Math.random() - 0.5) * 0.3;
-          const dist = 70 + Math.random() * 140;
-          const sz = 2 + Math.random() * 4;
-          const gold = Math.random() > 0.35;
-          p.style.cssText = `
-            left:${cx}%; top:${cy}%;
-            width:${sz}px; height:${sz}px;
-            background:${gold ? '#FFD700' : '#ffffff'};
-            border-radius:${Math.random() > 0.5 ? '50%' : '1px'};
-            --sx:${Math.cos(angle) * dist}px;
-            --sy:${Math.sin(angle) * dist}px;
-            animation: sparkleBurst ${0.7 + Math.random() * 0.8}s ease-out forwards;
-            animation-delay:${Math.random() * 0.12}s;
-            box-shadow: 0 0 ${3 + Math.random() * 6}px ${gold ? 'rgba(255,215,0,0.5)' : 'rgba(255,255,255,0.3)'};
-          `;
-          container.appendChild(p);
-          setTimeout(() => p.remove(), 2500);
-        }
-      }, burst * 450);
-    }
-
-    this._triggerConfetti();
   },
 
   _renderResult(won, giftType) {

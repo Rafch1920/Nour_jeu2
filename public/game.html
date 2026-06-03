@@ -308,13 +308,44 @@
 
 <!-- Gift Break Box Overlay -->
 <div class="gift-break-overlay" id="giftBreakOverlay">
-  <video id="giftBreakVideo" class="gift-break-video" src="/media/box_opening.mp4" muted playsinline preload="auto"></video>
-    <div class="gift-reveal-img" id="giftRevealImg">
-      <img id="giftRevealSrc" src="" alt="Cadeau gagné">
-      <span id="giftRevealFallback" style="display:none;font-size:6rem;filter:drop-shadow(0 0 60px rgba(255,215,0,0.8))">🎁</span>
+  <div class="gift-stage" id="giftStage">
+    <!-- Phase 1: Wheel of Fortune -->
+    <div class="wheel-stage" id="wheelStage">
+      <h2 class="wheel-heading">🎡 Tirage au sort du cadeau</h2>
+      <div class="wheel-container">
+        <div class="wheel-pointer"><span>▼</span></div>
+        <div class="wheel" id="wheel"></div>
+        <div class="wheel-center-badge">🎁</div>
+      </div>
+      <p class="wheel-message" id="wheelMessage">Tentative en cours...</p>
     </div>
-    <a href="/agents.html" class="gift-back-btn">👤 Retour aux agents</a>
+
+    <!-- Phase 2: Gift Box Opening -->
+    <div class="box-stage" id="boxStage" style="display:none;">
+      <div class="gift-box-3d-wrapper">
+        <div class="gift-box-3d" id="giftBox3d">
+          <div class="gift-box-lid">
+            <div class="gift-ribbon-line rh"></div>
+            <div class="gift-ribbon-line rv"></div>
+            <div class="gift-bow-emoji">🎀</div>
+          </div>
+          <div class="gift-box-body">
+            <div class="gift-box-glow"></div>
+            <div class="gift-box-inner" id="giftBoxInner"></div>
+          </div>
+        </div>
+      </div>
+      <p class="box-message" id="boxMessage">✨</p>
+    </div>
+
+    <!-- Phase 3: Fullscreen Zoom + Fireworks -->
+    <div class="zoom-stage" id="zoomStage" style="display:none;">
+      <div class="zoom-container" id="zoomContainer"></div>
+    </div>
   </div>
+
+  <a href="/agents.html" class="gift-back-btn">👤 Retour aux agents</a>
+</div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 <script src="/js/app.js"></script>
