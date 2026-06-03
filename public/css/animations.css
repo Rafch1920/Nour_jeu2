@@ -101,207 +101,24 @@
   100% { background-position: 1000px 0; }
 }
 
-/* ── Gift break box (marteau + caisse) ────────────────────── */
+/* ── Gift break (video + reveal) ──────────────────────────── */
 .gift-break-overlay {
   position: fixed; inset: 0; z-index: 10000;
-  background: rgba(0,0,0,0.85);
+  background: #000;
   display: none; align-items: center; justify-content: center;
-  flex-direction: column;
-  cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='50' viewBox='0 0 40 50'%3E%3Ctext y='40' font-size='40'%3E🔨%3C/text%3E%3C/svg%3E") 5 5, pointer;
-  animation: fadeIn 0.5s ease;
+  overflow: hidden;
 }
 .gift-break-overlay.open { display: flex; }
 
-.gift-break-stage-hint {
-  color: rgba(255,255,255,0.5);
-  font-size: 1rem;
-  margin-top: 30px;
-  animation: fadeIn 1s ease 0.5s both;
+.gift-break-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
   pointer-events: none;
-  user-select: none;
 }
 
-/* 3D Gift Box */
-.gift-box-container {
-  position: relative;
-  width: 250px; height: 250px;
-  pointer-events: all;
-  cursor: pointer;
-  transition: transform 0.3s ease;
-}
-.gift-box-container:hover { transform: scale(1.02); }
-
-.gift-box {
-  width: 200px; height: 180px;
-  position: absolute;
-  bottom: 0; left: 50%;
-  transform: translateX(-50%);
-  background: linear-gradient(135deg, #E37A5A 0%, #d35400 40%, #c0392b 100%);
-  border-radius: 8px;
-  box-shadow:
-    0 8px 32px rgba(0,0,0,0.4),
-    inset 0 2px 4px rgba(255,255,255,0.2);
-  transition: all 0.4s ease;
-  z-index: 1;
-}
-/* Ribbon horizontal */
-.gift-box::before {
-  content: '';
-  position: absolute;
-  top: 50%; left: 0; right: 0;
-  height: 28px;
-  background: linear-gradient(90deg, #F1C40F, #f39c12, #F1C40F);
-  transform: translateY(-50%);
-  box-shadow: 0 2px 8px rgba(0,0,0,0.15);
-  z-index: 2;
-}
-/* Ribbon vertical */
-.gift-box::after {
-  content: '';
-  position: absolute;
-  left: 50%; top: 0; bottom: 0;
-  width: 28px;
-  background: linear-gradient(180deg, #F1C40F, #f39c12, #F1C40F);
-  transform: translateX(-50%);
-  box-shadow: 2px 0 8px rgba(0,0,0,0.1);
-  z-index: 3;
-}
-/* Lid */
-.gift-lid {
-  position: absolute;
-  top: -16px; left: -8px; right: -8px;
-  height: 36px;
-  background: linear-gradient(135deg, #E37A5A 0%, #e74c3c 100%);
-  border-radius: 8px 8px 2px 2px;
-  box-shadow: 0 -4px 16px rgba(0,0,0,0.2), inset 0 1px 2px rgba(255,255,255,0.3);
-  z-index: 4;
-}
-.gift-lid::after {
-  content: '';
-  position: absolute;
-  top: 50%; left: 0; right: 0;
-  height: 20px;
-  background: linear-gradient(90deg, #F1C40F, #f39c12, #F1C40F);
-  transform: translateY(-50%);
-}
-/* Bow */
-.gift-bow {
-  position: absolute;
-  top: -28px; left: 50%;
-  transform: translateX(-50%);
-  z-index: 5;
-  font-size: 3rem;
-  filter: drop-shadow(0 2px 8px rgba(0,0,0,0.3));
-  transition: transform 0.3s;
-}
-
-/* ── Break stages ─────────────────────────────────────────── */
-/* Stage 1 — small tilt + crack */
-.break-stage-1 .gift-box {
-  transform: translateX(-50%) rotate(-2deg);
-  filter: brightness(0.95);
-}
-.break-stage-1 .gift-lid {
-  transform: translateX(2px);
-}
-.break-stage-1 .gift-box-container { animation: breakShake1 0.4s ease; }
-@keyframes breakShake1 {
-  0%,100% { transform: translateX(0); }
-  25%     { transform: translateX(-8px); }
-  50%     { transform: translateX(8px); }
-  75%     { transform: translateX(-4px); }
-}
-/* Crack 1 line — pseudo decor */
-.break-stage-1 .gift-box::after {
-  background: linear-gradient(180deg, #F1C40F, #f39c12, #F1C40F);
-  clip-path: polygon(40% 0%, 42% 30%, 38% 50%, 44% 70%, 40% 100%);
-  background: rgba(0,0,0,0.3);
-}
-
-/* Stage 2 — more tilt, cracks */
-.break-stage-2 .gift-box {
-  transform: translateX(-50%) rotate(-4deg) scale(0.97);
-  filter: brightness(0.85);
-}
-.break-stage-2 .gift-lid { transform: translateX(6px) rotate(2deg); }
-.break-stage-2 .gift-bow { transform: translateX(-50%) rotate(-10deg) scale(0.8); }
-.break-stage-2 .gift-box-container { animation: breakShake2 0.5s ease; }
-@keyframes breakShake2 {
-  0%,100% { transform: translateX(0) rotate(0); }
-  20%     { transform: translateX(-12px) rotate(-3deg); }
-  40%     { transform: translateX(10px) rotate(2deg); }
-  60%     { transform: translateX(-6px) rotate(-1deg); }
-  80%     { transform: translateX(4px); }
-}
-
-/* Stage 3 — severe damage */
-.break-stage-3 .gift-box {
-  transform: translateX(-50%) rotate(-8deg) scale(0.92);
-  filter: brightness(0.7) saturate(0.5);
-  box-shadow: 0 4px 16px rgba(0,0,0,0.5);
-}
-.break-stage-3 .gift-lid { transform: translateX(12px) rotate(6deg) scale(0.9); opacity: 0.8; }
-.break-stage-3 .gift-bow { transform: translateX(-50%) rotate(-20deg) scale(0.5); opacity: 0.6; }
-.break-stage-3 .gift-box-container { animation: breakShake3 0.6s ease; }
-@keyframes breakShake3 {
-  0%,100% { transform: translateX(0) rotate(0); }
-  10%     { transform: translateX(-16px) rotate(-5deg); }
-  30%     { transform: translateX(14px) rotate(4deg); }
-  50%     { transform: translateX(-10px) rotate(-3deg); }
-  70%     { transform: translateX(8px) rotate(2deg); }
-  80%     { transform: translateX(-4px); }
-}
-.break-stage-3 .gift-box { overflow: hidden; }
-.break-stage-3 .gift-box::before { opacity: 0.5; }
-
-/* ── Hammer ───────────────────────────────────────────────── */
-.gift-hammer {
-  position: absolute;
-  top: -60px; right: -30px;
-  z-index: 10;
-  font-size: 4rem;
-  transform: rotate(45deg) translateX(100px);
-  transition: none;
-  pointer-events: none;
-  filter: drop-shadow(0 4px 12px rgba(0,0,0,0.5));
-}
-.gift-hammer.swing {
-  animation: hammerSwing 0.35s cubic-bezier(0.22,1,0.36,1) forwards;
-}
-@keyframes hammerSwing {
-  0%   { transform: rotate(45deg) translateX(100px); }
-  30%  { transform: rotate(15deg) translateX(0); }
-  60%  { transform: rotate(-5deg) translateX(-15px); }
-  80%  { transform: rotate(0deg) translateX(-20px); }
-  100% { transform: rotate(0deg) translateX(0); }
-}
-.gift-hammer.swing .hammer-head { animation: hammerHit 0.25s ease; }
-
-/* ── Shatter & Reveal ─────────────────────────────────────── */
-.gift-break-shatter .gift-box {
-  animation: boxShatter 0.6s ease forwards;
-}
-@keyframes boxShatter {
-  0%   { transform: translateX(-50%) rotate(-8deg) scale(0.92); opacity: 1; }
-  40%  { transform: translateX(-40%) rotate(-20deg) scale(0.6); opacity: 0.6; }
-  100% { transform: translateX(-60%) rotate(-40deg) scale(0); opacity: 0; }
-}
-.gift-break-shatter .gift-lid {
-  animation: lidFly 0.5s ease forwards;
-}
-@keyframes lidFly {
-  0%   { transform: translateX(12px) rotate(6deg) scale(0.9); opacity: 1; }
-  100% { transform: translateX(80px) rotate(30deg) scale(0.3); opacity: 0; }
-}
-.gift-break-shatter .gift-bow {
-  animation: bowFly 0.5s ease forwards;
-}
-@keyframes bowFly {
-  0%   { transform: translateX(-50%) rotate(-20deg) scale(0.5); opacity: 1; }
-  100% { transform: translateX(-80px) rotate(-40deg) scale(0.2); opacity: 0; }
-}
-
-/* ── Gift reveal ──────────────────────────────────────────── */
 .gift-reveal-img {
   position: absolute;
   inset: 0;
@@ -309,29 +126,30 @@
   align-items: center;
   justify-content: center;
   z-index: 2;
-  animation: giftRevealIn 0.8s cubic-bezier(0.34,1.56,0.64,1) forwards;
+  background: radial-gradient(ellipse at center, rgba(0,0,0,0.3) 0%, #000 80%);
 }
-.gift-reveal-img.show { display: flex; }
-.gift-reveal-img img {
-  max-width: 220px;
-  max-height: 220px;
+.gift-reveal-img.show { display: flex; animation: giftRevealIn 1s cubic-bezier(0.34,1.56,0.64,1) forwards; }
+.gift-reveal-img img,
+.gift-reveal-img span {
+  max-width: 60vw;
+  max-height: 70vh;
   object-fit: contain;
-  filter: drop-shadow(0 0 40px rgba(255,215,0,0.6)) drop-shadow(0 0 80px rgba(255,215,0,0.3));
-  animation: giftFloat 3s ease-in-out infinite;
+  filter: drop-shadow(0 0 60px rgba(255,215,0,0.5)) drop-shadow(0 0 120px rgba(255,215,0,0.2));
+  animation: giftFloat 4s ease-in-out infinite;
 }
 @keyframes giftRevealIn {
-  0%   { transform: scale(0) rotate(-10deg); opacity: 0; }
+  0%   { transform: scale(0) rotate(-15deg); opacity: 0; }
   100% { transform: scale(1) rotate(0deg); opacity: 1; }
 }
 @keyframes giftFloat {
   0%,100% { transform: translateY(0); }
-  50%     { transform: translateY(-12px); }
+  50%     { transform: translateY(-16px); }
 }
 
 /* ── Fireworks ────────────────────────────────────────────── */
 .gift-firework {
   position: absolute;
-  width: 6px; height: 6px;
+  width: 8px; height: 8px;
   border-radius: 50%;
   pointer-events: none;
   z-index: 3;
@@ -340,44 +158,6 @@
   0%   { transform: translate(0,0) scale(1); opacity: 1; }
   60%  { opacity: 0.8; }
   100% { transform: translate(var(--fx),var(--fy)) scale(0); opacity: 0; }
-}
-@keyframes fireworkSparkle {
-  0%,100% { box-shadow: 0 0 4px currentColor, 0 0 8px currentColor; }
-  50%     { box-shadow: 0 0 8px currentColor, 0 0 16px currentColor, 0 0 24px currentColor; }
-}
-
-/* Celebration title */
-.gift-celebration {
-  position: absolute;
-  bottom: -80px;
-  left: 50%;
-  transform: translateX(-50%);
-  white-space: nowrap;
-  color: #fff;
-  font-size: 1.6rem;
-  font-weight: 800;
-  text-shadow: 0 2px 20px rgba(255,215,0,0.8), 0 0 40px rgba(255,215,0,0.4);
-  opacity: 0;
-  z-index: 4;
-  animation: celebFadeIn 1s ease 0.5s forwards;
-}
-@keyframes celebFadeIn {
-  0%   { opacity: 0; transform: translateX(-50%) translateY(20px); }
-  100% { opacity: 1; transform: translateX(-50%) translateY(0); }
-}
-.gift-celebration small {
-  display: block;
-  font-size: 0.9rem;
-  font-weight: 400;
-  text-align: center;
-  color: rgba(255,255,255,0.6);
-  text-shadow: none;
-}
-
-/* ── Streak particles (confetti during break) ─────────────── */
-@keyframes streakParticle {
-  0%   { transform: translate(0,0) rotate(0deg); opacity: 1; }
-  100% { transform: translate(var(--sx), var(--sy)) rotate(var(--sr)); opacity: 0; }
 }
 
 /* ─── Game Arena Specific ─────────────────────────────────────── */

@@ -658,15 +658,13 @@ const GameEngine = {
     }
   },
 
-  // ── Break Box (caisse + marteau) ──────────────────────────
+  // ── Break Box (video + reveal) ────────────────────────────
   _showGiftBreakBox(giftType, giftItem) {
     const overlay = document.getElementById('giftBreakOverlay');
-    const container = document.getElementById('giftBoxContainer');
+    const video = document.getElementById('giftBreakVideo');
     const revealImg = document.getElementById('giftRevealImg');
     const revealSrc = document.getElementById('giftRevealSrc');
-    const hammer = document.getElementById('giftHammer');
-    const celebration = document.getElementById('giftCelebration');
-    const hint = document.getElementById('giftBreakHint');
+    const fallback = document.getElementById('giftRevealFallback');
 
     // Find image URL from stock
     let imageUrl = '';
@@ -684,17 +682,12 @@ const GameEngine = {
     }
 
     // Reset state
-    container.className = 'gift-box-container';
     revealImg.classList.remove('show');
-    hammer.classList.remove('swing');
-    hammer.style.display = 'block';
-    celebration.style.display = 'none';
-    hint.style.display = 'block';
-    // Clean up old fireworks
-    container.querySelectorAll('.gift-firework').forEach(el => el.remove());
+    video.currentTime = 0;
+    video.style.display = 'block';
+    document.querySelectorAll('.gift-firework').forEach(el => el.remove());
     document.querySelectorAll('.confetti-piece').forEach(el => el.remove());
 
-    const fallback = document.getElementById('giftRevealFallback');
     if (imageUrl) {
       revealSrc.src = imageUrl;
       revealSrc.style.display = 'block';
@@ -706,80 +699,23 @@ const GameEngine = {
       fallback.style.display = 'inline';
     }
 
-    this._breakClicks = 0;
     overlay.classList.add('open');
+    video.play();
 
-    // Click handler
-    const clickHandler = () => {
-      this._handleBreakClick(giftType, giftItem);
+    // When video ends → reveal gift
+    const onEnded = () => {
+      video.style.display = 'none';
+      revealImg.classList.add('show');
+      this._doFireworks();
+      setTimeout(() => this._closeGiftBreakBox(giftType, giftItem), 2500);
     };
-    container.removeEventListener('click', this._breakHandler);
-    this._breakHandler = clickHandler;
-    container.addEventListener('click', clickHandler);
-
-    // Super lot special title
-    const isSuper = giftType === 'Super Lot' || giftType?.toLowerCase().includes('super');
-    const sub = document.getElementById('giftCelebrationSub');
-    const title = document.getElementById('giftCelebrationTitle');
-    if (isSuper) {
-      title.textContent = '💎 SUPER LOT DÉCROCHÉ !';
-      sub.textContent = 'Performance extraordinaire !';
-    } else {
-      title.textContent = '🎉 Cadeau Gagné !';
-      sub.textContent = giftItem || giftType || 'Félicitations !';
-    }
-  },
-
-  _handleBreakClick(giftType, giftItem) {
-    this._breakClicks = (this._breakClicks || 0) + 1;
-    const clicks = this._breakClicks;
-    const container = document.getElementById('giftBoxContainer');
-    const hammer = document.getElementById('giftHammer');
-    const hint = document.getElementById('giftBreakHint');
-    const totalStages = 4;
-
-    // Remove previous stage classes
-    for (let i = 1; i <= totalStages; i++) container.classList.remove(`break-stage-${i}`);
-    container.classList.remove('gift-break-shatter');
-
-    // Trigger hammer swing
-    hammer.classList.remove('swing');
-    void hammer.offsetWidth; // reflow
-    hammer.classList.add('swing');
-
-    if (clicks < totalStages) {
-      // Apply crack stage
-      container.classList.add(`break-stage-${clicks}`);
-      const msgs = [
-        '👆 Continuez à cliquer !',
-        '💥 Encore un peu !',
-        '⚡ Ça va céder !',
-        '💫 Dernier coup !'
-      ];
-      hint.textContent = msgs[clicks - 1] || '👆 Cliquez !';
-    } else if (clicks === totalStages) {
-      // Final hit → shatter!
-      container.classList.add('gift-break-shatter');
-      hint.textContent = '💥 BOOM !';
-
-      // After shatter animation, show gift + fireworks
-      setTimeout(() => {
-        document.getElementById('giftRevealImg').classList.add('show');
-        document.getElementById('giftCelebration').style.display = 'block';
-        hint.style.display = 'none';
-        hammer.style.display = 'none';
-        this._doFireworks();
-
-        // After reveal, show result screen
-        setTimeout(() => {
-          this._closeGiftBreakBox(giftType, giftItem);
-        }, 3500);
-      }, 700);
-    }
+    video.removeEventListener('ended', this._videoEndHandler);
+    this._videoEndHandler = onEnded;
+    video.addEventListener('ended', onEnded);
   },
 
   _doFireworks() {
-    const container = document.getElementById('giftBoxContainer');
+    const container = document.getElementById('giftBreakOverlay');
     const colors = ['#E37A5A','#A2D2DF','#27AE60','#F1C40F','#9B59B6','#E74C3C','#fff'];
 
     // Multiple bursts at random positions
@@ -820,12 +756,13 @@ const GameEngine = {
 
   _closeGiftBreakBox(giftType, giftItem) {
     const overlay = document.getElementById('giftBreakOverlay');
-    const container = document.getElementById('giftBoxContainer');
-    container.removeEventListener('click', this._breakHandler);
+    const video = document.getElementById('giftBreakVideo');
+    video.removeEventListener('ended', this._videoEndHandler);
+    video.pause();
     overlay.classList.remove('open');
 
     // Clean up remaining fireworks and confetti
-    container.querySelectorAll('.gift-firework').forEach(el => el.remove());
+    document.querySelectorAll('.gift-firework').forEach(el => el.remove());
     document.querySelectorAll('.confetti-piece').forEach(el => el.remove());
 
     document.getElementById('resultScreen').style.display = 'block';
@@ -930,8 +867,10 @@ const GameEngine = {
     // Close break box if open
     const breakOverlay = document.getElementById('giftBreakOverlay');
     if (breakOverlay) {
+      const video = document.getElementById('giftBreakVideo');
+      video.removeEventListener('ended', this._videoEndHandler);
+      video.pause();
       breakOverlay.classList.remove('open');
-      document.getElementById('giftBoxContainer').removeEventListener('click', this._breakHandler);
     }
     document.getElementById('setupScreen').style.display  = 'block';
     document.getElementById('gameScreen').style.display   = 'none';

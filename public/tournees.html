@@ -26,6 +26,7 @@
       color: var(--error); transition: var(--transition);
     }
     .btn-sm-icon:hover { background: var(--error); color: white; }
+    .btn-sm-icon[style*="success"]:hover { background: var(--success) !important; color: white !important; }
     .btn-add-sm {
       padding: 6px 14px; font-size: 0.8rem; border-radius: 8px;
       border: 1px dashed var(--secondary); cursor: pointer;
@@ -481,6 +482,28 @@ function updateCadeauItem(catIdx, itemIdx, field, value) {
   }
 }
 
+function uploadCadeauImage(catIdx, itemIdx) {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = 'image/png,image/jpeg,image/webp,image/svg+xml';
+  input.onchange = function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = function(ev) {
+      cadeauxState[catIdx].items[itemIdx].image_url = ev.target.result;
+      renderCadeaux();
+    };
+    reader.readAsDataURL(file);
+  };
+  input.click();
+}
+
+function clearCadeauImage(catIdx, itemIdx) {
+  cadeauxState[catIdx].items[itemIdx].image_url = '';
+  renderCadeaux();
+}
+
 function renderCadeaux() {
   const container = document.getElementById('cadeauxContainer');
   container.innerHTML = '';
@@ -504,10 +527,12 @@ function renderCadeaux() {
               value="${item.nom}"
               oninput="updateCadeauItem(${ci}, ${ii}, 'nom', this.value)">
             <div class="img-url-wrap">
-              <input type="text" class="form-control" placeholder="URL image"
+              <input type="text" class="form-control" placeholder="URL ou upload"
                 value="${item.image_url || ''}"
                 oninput="updateCadeauItem(${ci}, ${ii}, 'image_url', this.value)">
+              <button type="button" class="btn-sm-icon" style="background:rgba(39,174,96,0.1);color:var(--success);" onclick="uploadCadeauImage(${ci}, ${ii})" title="Uploader une image">📁</button>
               ${item.image_url ? `<img src="${item.image_url}" class="item-preview" onerror="this.style.display='none'" onload="this.style.display='block'">` : ''}
+              ${item.image_url ? `<button type="button" class="btn-sm-icon" onclick="clearCadeauImage(${ci}, ${ii})" title="Supprimer l'image">✕</button>` : ''}
             </div>
             <input type="number" class="form-control" placeholder="Qté" min="0"
               value="${item.qt_initial || 0}"
