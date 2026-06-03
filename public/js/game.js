@@ -138,6 +138,7 @@ const GameEngine = {
 
       // Load stock
       const stock = await API.get(`/api/stock/${tourneeId}`);
+      console.log('[Game] stock load:', stock?.cadeaux?.length, stock ? 'OK' : 'NULL');
       this.state.stock = stock;
       this._renderStockPreview(stock);
       document.getElementById('stockPreview').style.display = 'block';
@@ -518,7 +519,7 @@ const GameEngine = {
     this._showGiftModal(lvl);
   },
 
-  _showGiftModal(lvl) {
+  async _showGiftModal(lvl) {
     const stock   = this.state.stock;
     const nextLvl = this.LEVELS[lvl.num + 1];
     const catIndex = lvl.num - 1;
@@ -526,9 +527,17 @@ const GameEngine = {
     document.getElementById('giftModalTitle').textContent = `${lvl.icon} Niveau ${lvl.num} réussi !`;
     document.getElementById('giftModalDesc').textContent  = 'Choisissez votre récompense ou tentez le niveau suivant.';
 
-    // Nouveau format cadeaux flexible — sans afficher les stocks
-    const cadeaux = stock?.cadeaux;
+    // Si stock manquant, on le re-charge
+    let cadeaux = stock?.cadeaux;
     console.log('[GiftModal] stock:', stock, 'cadeaux:', cadeaux, 'catIndex:', catIndex, 'level:', this.state.level);
+    if (!cadeaux && this.state.tournee?.id) {
+      try {
+        const s = await API.get(`/api/stock/${this.state.tournee.id}`);
+        console.log('[GiftModal] refetch stock:', s);
+        this.state.stock = s;
+        cadeaux = s?.cadeaux;
+      } catch (e) { console.warn('[GiftModal] refetch failed:', e); }
+    }
     if (cadeaux && cadeaux.length > 0) {
       const icons = ['🎁', '🎀', '🏆', '💎'];
       const cat = cadeaux[catIndex];
@@ -660,10 +669,20 @@ const GameEngine = {
   },
 
   // ── Gift Win Flow: Wheel → Box → Zoom + Fireworks ──────────
-  _showGiftBreakBox(giftType, giftItem) {
-    const stock = this.state.stock;
+  async _showGiftBreakBox(giftType, giftItem) {
+    let stock = this.state.stock;
     const catIndex = this.state.level - 1; // Level 1 → cat 0, Level 2 → cat 1 …
     console.log('[GiftBox] stock:', stock, 'catIndex:', catIndex, 'giftType:', giftType, 'giftItem:', giftItem);
+
+    // If stock missing, refetch
+    if (!stock?.cadeaux && this.state.tournee?.id) {
+      try {
+        const s = await API.get(`/api/stock/${this.state.tournee.id}`);
+        console.log('[GiftBox] refetch stock:', s);
+        this.state.stock = s;
+        stock = s;
+      } catch (e) { console.warn('[GiftBox] refetch failed:', e); }
+    }
 
     let items = [];
     let imageUrl = '';
