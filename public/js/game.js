@@ -528,6 +528,7 @@ const GameEngine = {
 
     // Nouveau format cadeaux flexible — sans afficher les stocks
     const cadeaux = stock?.cadeaux;
+    console.log('[GiftModal] stock:', stock, 'cadeaux:', cadeaux, 'catIndex:', catIndex, 'level:', this.state.level);
     if (cadeaux && cadeaux.length > 0) {
       const icons = ['🎁', '🎀', '🏆', '💎'];
       const cat = cadeaux[catIndex];
@@ -662,6 +663,7 @@ const GameEngine = {
   _showGiftBreakBox(giftType, giftItem) {
     const stock = this.state.stock;
     const catIndex = this.state.level - 1; // Level 1 → cat 0, Level 2 → cat 1 …
+    console.log('[GiftBox] stock:', stock, 'catIndex:', catIndex, 'giftType:', giftType, 'giftItem:', giftItem);
 
     let items = [];
     let imageUrl = '';
@@ -669,7 +671,9 @@ const GameEngine = {
 
     if (stock?.cadeaux && stock.cadeaux[catIndex]) {
       const cat = stock.cadeaux[catIndex];
+      console.log('[GiftBox] category:', cat);
       items = (cat.items || []).filter(it => (it.qt_actuel || 0) > 0);
+      console.log('[GiftBox] filtered items:', items);
 
       // If agent pre-selected a specific item, mark it (wheel still shows all)
       if (giftItem) {
@@ -694,6 +698,7 @@ const GameEngine = {
     } else if (items.length === 0) {
       items = [{ nom: giftItem || giftType || 'Cadeau', image_url: imageUrl || '' }];
     }
+    console.log('[GiftBox] final items:', items.map(i => i.nom));
 
     // Determine winner (pre-selected item or random)
     const winnerIndex = this._spinPreSelected !== undefined ? this._spinPreSelected : Math.floor(Math.random() * items.length);
@@ -702,6 +707,7 @@ const GameEngine = {
     this._spinWinnerIdx = winnerIndex;
     this._spinItems = items;
     this._spinImageUrl = imageUrl;
+    console.log('[GiftBox] winner:', winner?.nom, 'imageUrl:', imageUrl?.substring(0, 60));
 
     const overlay = document.getElementById('giftBreakOverlay');
     overlay.classList.add('open');
